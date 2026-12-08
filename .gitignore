@@ -1,0 +1,42 @@
+# Env / bí mật
+.env
+.env.*
+!.env.example
+
+# Docker data (bind mount nếu có)
+db_data/
+
+# Log chạy local
+logs/
+*.log
+
+# File tạm khi kiểm thử CSDL / pytest
+psql_out.txt
+psql_err.txt
+.pytest_cache/
+
+# Java / Maven
+target/
+*.class
+
+# Node / frontend
+node_modules/
+dist/
+build/
+
+# Python / AI service
+__pycache__/
+*.pyc
+.venv/
+venv/
+# Bộ dữ liệu/báo cáo M46 sinh lại được bằng generate_eval_dataset.py / tune_recommender.py
+ai-service/data/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Hệ điều hành
+Thumbs.db
+.DS_Store
