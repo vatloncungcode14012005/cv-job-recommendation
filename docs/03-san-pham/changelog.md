@@ -4,6 +4,29 @@ Mỗi lần hoàn thành một việc (M-x, sửa thiết kế, cập nhật tà
 
 ---
 
+## Verify API thật trên PostgreSQL 17 + sửa 5 lỗi chỉ lộ khi có dữ liệu thật
+
+Ngày: 2026-12-08
+
+### Hạ tầng kiểm thử
+
+- Tạo role `app` + database `tuyen_dung`, bật pgvector 0.8.7, khớp `.env` (`DB_PASSWORD`), chạy backend bằng `run-local.ps1`.
+- Verify bằng HTTP thật: đăng ký → xác thực email → đăng nhập (CANDIDATE/EMPLOYER/ADMIN), hồ sơ ứng viên, tải CV, ứng tuyển, đổi trạng thái hồ sơ, thông báo trong hệ thống, việc làm đã lưu, tạo công ty → tin nháp → gửi duyệt → duyệt → tin công khai, quản trị tài khoản/danh mục/thống kê.
+
+### Lỗi đã sửa (chỉ lộ khi chạy trên dữ liệu thật)
+
+- `GET /api/v1/admin/accounts`: JPQL `:role IS NULL` làm PostgreSQL báo `could not determine data type of parameter $1` → đổi tham số sang String + `cast(cột as string)`; bỏ lọc `role`/`status` rỗng giờ trả đúng dữ liệu.
+- `GET /api/v1/admin/danh-muc?type=…`: `operator does not exist: loai_danh_muc = character varying` → `type::text = ?`; INSERT/UPDATE dùng `CAST(? AS loai_danh_muc)` và `CAST(? AS jsonb)` cho `aliases`.
+- `POST /api/v1/admin/danh-muc`: gửi thiếu `isActive` làm `is_active` bị NULL (cột NOT NULL) rồi bị báo nhầm 409 trùng tên → mặc định `TRUE`.
+- `GET /api/v1/admin/statistics`: đọc cột `COUNT(*)` không tồn tại (`The column name COUNT(*) was not found`) → alias `so_luong`; `tongUngVien` luôn 0 vì `countByRoleAndStatus(role, null)` → thêm `countByRole`.
+- Ràng buộc trùng tên danh mục trước đây chỉ có trong code (CSDL không có unique) → thêm migration `V6__danh_muc_unique_ten.sql` (`UNIQUE (type, lower(name))`) để 409 `DANH_MUC_NAME_DUPLICATE` là thật.
+
+### Kết quả kiểm thử
+
+- `./mvnw test`: 580/580 pass; `pytest` không chạy trong phiên này (ai-service không bật, nên `extractionStatus` của CV là `FAILED` đúng nhánh lỗi).
+
+---
+
 ## M37 — Email thông báo thật + trạng thái gửi (FR-26 mở rộng, NFR-09)
 
 Ngày: 2026-12-07

@@ -77,6 +77,8 @@ Chế độ làm việc song song của nhóm: nhóm tạo tài liệu, AI tri�
 
 ### 10.6 Service gợi ý việc làm (M-02, M-05 — xác nhận)
 
+- Re-ranking nhẹ theo hành vi: `RecommendationBehaviorReranker` chạy sau `RecommendationScoringService` trên Top-10 đạt ngưỡng ≥50, đọc sự kiện `phan_hoi` gần nhất (cửa sổ `app.recommendation.behavior-window-days`, mặc định 30 ngày) qua `PhanHoiRepository.findLatestActions`, cộng/trừ điểm (APPLY +10, SAVE +8, VIEW +2, SKIP −8), loại tin UNSAVE, kẹp 0–100 rồi sắp lại. Cache `ket_qua_goi_y` giữ điểm nội dung; re-rank chạy mỗi lần đọc nên phản ánh hành vi mới nhất.
+
 ...
 
 ### 10.7 Admin & thống kê
@@ -159,4 +161,5 @@ Chế độ làm việc song song của nhóm: nhóm tạo tài liệu, AI tri�
 
 ## 24. Chú thích
 
-...
+- 2026-12-08 · Migrations: `V1`–`V5` đã áp dụng, `V6__danh_muc_unique_ten.sql` thêm `UNIQUE (type, lower(name))` trên `danh_muc` để mã lỗi `DANH_MUC_NAME_DUPLICATE` (409) có ràng buộc CSDL thật.
+- 2026-12-08 · Lưu ý truy vấn PostgreSQL: cột kiểu ENUM (`loai_danh_muc`, `vai_tro_tai_khoan`, …) phải so sánh qua `::text`/`cast(... as string)` khi tham số là varchar/null; cột `jsonb` phải `CAST(? AS jsonb)` khi ghi bằng `JdbcTemplate`.
