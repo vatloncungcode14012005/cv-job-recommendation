@@ -17,7 +17,7 @@ import vn.tuyendung.backend.auth.entity.TrangThaiThongBao;
 import vn.tuyendung.backend.auth.entity.TrangThaiUngTuyen;
 import vn.tuyendung.backend.auth.exception.AuthException;
 import vn.tuyendung.backend.auth.repository.HoSoUngTuyenRepository;
-import vn.tuyendung.backend.auth.repository.HoSoUngTuyenRepository.NotificationTarget;
+import static vn.tuyendung.backend.auth.repository.HoSoUngTuyenRepository.NotificationTarget;
 import vn.tuyendung.backend.auth.repository.TaiKhoanRepository;
 import vn.tuyendung.backend.auth.repository.ThongBaoRepository;
 import vn.tuyendung.backend.auth.repository.ThongBaoRepository.ThongBaoReadRow;

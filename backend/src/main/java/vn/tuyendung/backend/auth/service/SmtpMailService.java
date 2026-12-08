@@ -1,75 +1,64 @@
 package vn.tuyendung.backend.auth.service;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.mail.MailException;
+import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 
 /**
- * M37 / FR-26, NFR-09 — gửi email thật qua Spring Mail (SMTP). Chỉ được tạo bean khi
- * {@code app.mail.enabled=true}; ngược lại {@link LoggingMailService} ghi log để chạy local
- * không cần cấu hình SMTP. Cấu hình nhà cung cấp nằm ở {@code spring.mail.*} nên dùng được
- * SMTP của Gmail, SendGrid, Resend, Mailgun… mà không đổi mã.
+ * M37 — triển khai thật {@link MailService} dùng Spring Mail (Jakarta Mail over SMTP).
+ * Bean này chỉ được đăng ký khi {@code app.mail.enabled=true}; khi tắt sẽ dùng
+ * {@link LoggingMailService} thay thế nên môi trường local/test vẫn chạy được.
  */
 @Service
 @ConditionalOnProperty(name = "app.mail.enabled", havingValue = "true")
+@Slf4j
 public class SmtpMailService implements MailService {
 
     private final JavaMailSender mailSender;
-    private final String from;
-    private final String publicUrl;
+    private final String fromAddress;
 
     public SmtpMailService(JavaMailSender mailSender,
-                           @Value("${app.mail.from}") String from,
-                           @Value("${app.public-url}") String publicUrl) {
+                           @Value("${app.mail.from}") String fromAddress) {
         this.mailSender = mailSender;
-        this.from = from;
-        this.publicUrl = publicUrl;
+        this.fromAddress = fromAddress;
     }
 
     @Override
     public void sendVerificationEmail(String to, String rawToken) {
-        String link = publicUrl + "/api/v1/auth/verify-email?token=" + rawToken;
-        gui(to, "Xác thực email đăng ký tài khoản",
-                "Chào bạn,\n\n"
-                        + "Vui lòng bấm liên kết sau để xác thực email và kích hoạt tài khoản:\n"
-                        + link + "\n\n"
-                        + "Nếu bạn không đăng ký tài khoản này, hãy bỏ qua email.\n\n"
-                        + "Trân trọng,\nWebsite tuyển dụng gợi ý việc làm");
+        String link = "http://localhost/verify-email?token=" + rawToken;
+        send(to, "Xác thực địa chỉ email", "Vui lòng xác thực email bằng liên kết: " + link);
     }
 
     @Override
     public void sendPasswordResetEmail(String to, String rawToken) {
-        String link = publicUrl + "/reset-password?token=" + rawToken;
-        gui(to, "Đặt lại mật khẩu",
-                "Chào bạn,\n\n"
-                        + "Bấm liên kết sau để đặt lại mật khẩu:\n"
-                        + link + "\n\n"
-                        + "Liên kết có thời hạn. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email.\n\n"
-                        + "Trân trọng,\nWebsite tuyển dụng gợi ý việc làm");
+        String link = "http://localhost/reset-password?token=" + rawToken;
+        send(to, "Đặt lại mật khẩu", "Vui lòng đặt lại mật khẩu bằng liên kết: " + link);
     }
 
+    /** M31/FR-26 — email thông báo trạng thái hồ sơ ứng tuyển. */
     @Override
     public void sendApplicationStatusEmail(String to, String title, String content) {
-        gui(to, title, content + "\n\nTrân trọng,\nWebsite tuyển dụng gợi ý việc làm");
+        send(to, title, content);
     }
 
-    /** Dựng và gửi một email văn bản UTF-8; lỗi cấu hình/gửi ném ra cho nơi gọi ghi nhận. */
-    private void gui(String to, String subject, String body) {
-        MimeMessage message = mailSender.createMimeMessage();
+    private void send(String to, String title, String content) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(this.fromAddress);
+        message.setTo(to);
+        message.setSubject(title);
+        message.setText(content);
         try {
-            MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
-            helper.setFrom(from);
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(body, false);
-        } catch (MessagingException exception) {
-            throw new IllegalStateException("Không dựng được email gửi tới " + to + ".", exception);
+            mailSender.send(message);
+            log.info("Đã gửi email tới {} — {}", to, title);
+        } catch (MailException exception) {
+            log.error("Gửi email thất bại tới {}: {}", to, exception.getMessage(), exception);
+            throw new RuntimeException("Không gửi được email thông báo: " + exception.getMessage(), exception);
         }
-        mailSender.send(message);
     }
+
 }

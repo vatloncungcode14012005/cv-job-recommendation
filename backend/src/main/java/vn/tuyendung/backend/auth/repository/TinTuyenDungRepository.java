@@ -1,0 +1,65 @@
+package vn.tuyendung.backend.auth.repository;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import vn.tuyendung.backend.auth.entity.TinTuyenDung;
+import vn.tuyendung.backend.auth.entity.TrangThaiTin;
+
+@Repository
+public interface TinTuyenDungRepository extends JpaRepository<TinTuyenDung, Long> {
+
+    Optional<TinTuyenDung> findByJobIdAndCompanyId(Long jobId, Long companyId);
+
+    /** M24 — danh sách tin của công ty, mới cập nhật trước. */
+    Page<TinTuyenDung> findByCompanyIdOrderByUpdatedAtDescJobIdDesc(Long companyId, Pageable pageable);
+
+    /** M24 — danh sách tin của công ty lọc theo trạng thái (DRAFT/PENDING/...). */
+    Page<TinTuyenDung> findByCompanyIdAndStatusOrderByUpdatedAtDescJobIdDesc(
+            Long companyId, TrangThaiTin status, Pageable pageable);
+
+    /** M25 — danh sách tin theo trạng thái cho quản trị viên. Tin chờ duyệt sắp theo ngày gửi tăng dần. */
+    Page<TinTuyenDung> findByStatusOrderBySubmittedAtAscJobIdAsc(TrangThaiTin status, Pageable pageable);
+
+    /** M40 — đếm tin theo trạng thái. */
+    long countByStatus(TrangThaiTin status);
+
+    /**
+     * M41/QT-15 (BR-07) — mã các tin đã duyệt có hạn nộp đã qua, để vừa đóng vừa đánh dấu
+     * cache gợi ý liên quan là hết hạn.
+     */
+    @Query("""
+            SELECT t.jobId
+              FROM TinTuyenDung t
+             WHERE t.status = :approved
+               AND t.deadline IS NOT NULL
+               AND t.deadline < :today
+             ORDER BY t.jobId
+            """)
+    List<Long> findHetHanJobIds(@Param("approved") TrangThaiTin approved,
+                                @Param("today") LocalDate today);
+
+    /** M41/QT-15 — chuyển các tin đã duyệt quá hạn nộp sang trạng thái đã đóng. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE TinTuyenDung t
+               SET t.status = :closed, t.updatedAt = :now
+             WHERE t.status = :approved
+               AND t.deadline IS NOT NULL
+               AND t.deadline < :today
+            """)
+    int dongTinHetHan(@Param("approved") TrangThaiTin approved,
+                      @Param("closed") TrangThaiTin closed,
+                      @Param("today") LocalDate today,
+                      @Param("now") OffsetDateTime now);
+}

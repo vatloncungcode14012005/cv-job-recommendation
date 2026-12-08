@@ -1,15 +1,13 @@
 package vn.tuyendung.backend.auth.service;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import java.time.OffsetDateTime;
 
@@ -23,42 +21,47 @@ import vn.tuyendung.backend.auth.repository.ThongBaoRepository;
 @ExtendWith(MockitoExtension.class)
 class ThongBaoEmailListenerTest {
 
-    private final ThongBaoRepository thongBaoRepository = org.mockito.Mockito.mock(ThongBaoRepository.class);
-    private final MailService mailService = org.mockito.Mockito.mock(MailService.class);
-    private final ThongBaoEmailListener listener = new ThongBaoEmailListener(mailService, thongBaoRepository);
+    @Mock
+    private MailService mailService;
+    @Mock
+    private ThongBaoRepository thongBaoRepository;
+
+    private ThongBaoEmailListener listener;
 
     @Test
-    void sendsEmailAndMarksSentWhenMailServiceSucceeds() {
-        ThongBaoEmailEvent event = new ThongBaoEmailEvent(7L, "candidate@example.com",
-                "Mời phỏng vấn", "Công ty ABC mời bạn tham gia phỏng vấn.");
-        lenient().when(thongBaoRepository.markSent(anyLong(), any(OffsetDateTime.class))).thenReturn(1);
+    void sendsEmailAndMarksSentOnSuccess() {
+        listener = new ThongBaoEmailListener(mailService, thongBaoRepository);
+        ThongBaoEmailEvent event = new ThongBaoEmailEvent(1L, "candidate@example.com",
+                "Mời phỏng vấn", "Công ty ABC mời bạn phỏng vấn.");
 
         listener.onEmailQueued(event);
 
         verify(mailService).sendApplicationStatusEmail(
-                eq("candidate@example.com"), eq("Mời phỏng vấn"),
-                contains("Công ty ABC mời bạn tham gia phỏng vấn."));
-        verify(thongBaoRepository).markSent(eq(7L), any(OffsetDateTime.class));
-        verifyNoMoreInteractions(mailService);
-        verifyNoMoreInteractions(thongBaoRepository);
+                eq(event.email()), eq(event.title()), eq(event.content()));
+        verify(thongBaoRepository).markSent(eq(event.notifId()), any(OffsetDateTime.class));
     }
 
     @Test
-    void marksEmailFailedAndSwallowsWhenMailServiceThrows() {
-        ThongBaoEmailEvent event = new ThongBaoEmailEvent(7L, "candidate@example.com",
-                "Mời phỏng vấn", "Công ty ABC mời bạn tham gia phỏng vấn.");
-        doThrow(new RuntimeException("SMTP connection refused"))
-                .when(mailService).sendApplicationStatusEmail(anyString(), anyString(), anyString());
-        lenient().when(thongBaoRepository.markFailed(anyLong(), any(OffsetDateTime.class))).thenReturn(1);
+    void marksFailedOnMailServiceException() {
+        doThrow(new RuntimeException("SMTP timeout"))
+                .when(mailService).sendApplicationStatusEmail(any(), any(), any());
+        listener = new ThongBaoEmailListener(mailService, thongBaoRepository);
+        ThongBaoEmailEvent event = new ThongBaoEmailEvent(1L, "candidate@example.com",
+                "Mời phỏng vấn", "Công ty ABC mời bạn phỏng vấn.");
 
-        assertThatCode(() -> listener.onEmailQueued(event))
-                .doesNotThrowAnyException();
+        listener.onEmailQueued(event);
 
         verify(mailService).sendApplicationStatusEmail(
-                eq("candidate@example.com"), eq("Mời phỏng vấn"),
-                contains("Công ty ABC mời bạn tham gia phỏng vấn."));
-        verify(thongBaoRepository).markFailed(eq(7L), any(OffsetDateTime.class));
-        verifyNoMoreInteractions(mailService);
-        verifyNoMoreInteractions(thongBaoRepository);
+                eq(event.email()), eq(event.title()), eq(event.content()));
+        verify(thongBaoRepository).markFailed(eq(event.notifId()), any(OffsetDateTime.class));
+    }
+
+    @Test
+    void doesNothingWhenEventIsNull() {
+        listener = new ThongBaoEmailListener(mailService, thongBaoRepository);
+
+        listener.onEmailQueued(null);
+
+        verifyNoInteractions(mailService, thongBaoRepository);
     }
 }

@@ -27,6 +27,9 @@ public class ThongBaoEmailListener {
     @Async("mailExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onEmailQueued(ThongBaoEmailEvent event) {
+        if (event == null) {
+            return;
+        }
         try {
             mailService.sendApplicationStatusEmail(
                     event.email(), event.title(), event.content());

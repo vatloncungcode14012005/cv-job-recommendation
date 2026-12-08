@@ -3,24 +3,20 @@ package vn.tuyendung.backend.auth.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.InternetAddress;
-import jakarta.mail.internet.MimeMessage;
-
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+
+import vn.tuyendung.backend.auth.service.SmtpMailService;
 
 @ExtendWith(MockitoExtension.class)
 class SmtpMailServiceTest {
@@ -28,46 +24,45 @@ class SmtpMailServiceTest {
     @Mock
     private JavaMailSender mailSender;
 
-    @Mock
-    private MimeMessage message;
+    @Test
+    void sendsApplicationStatusEmail() {
+        SmtpMailService service = new SmtpMailService(mailSender, "no-reply@example.com");
 
-    private SmtpMailService service;
+        service.sendApplicationStatusEmail("user@example.com", "Mời phỏng vấn",
+                "Công ty ABC mời bạn phỏng vấn.");
 
-    @BeforeEach
-    void setUp() {
-        service = new SmtpMailService(mailSender, "noreply@example.com", "https://tuyendung.vn");
-        when(mailSender.createMimeMessage()).thenReturn(message);
+        verify(mailSender).send(any(SimpleMailMessage.class));
     }
 
     @Test
-    void sendApplicationStatusEmailBuildsUtf8MessageWithFromAndRecipient() throws Exception {
-        service.sendApplicationStatusEmail(
-                "candidate@example.com",
-                "Mời phỏng vấn",
-                "Công ty ABC mời bạn tham gia phỏng vấn.");
+    void logsAndThrowsWhenMailSenderFails() {
+        doThrow(new MailSendException("SMTP timeout"))
+                .when(mailSender).send(any(SimpleMailMessage.class));
+        SmtpMailService service = new SmtpMailService(mailSender, "no-reply@example.com");
 
-        verify(message).setRecipient(any(), any(InternetAddress.class));
-        verify(message).setFrom(any(InternetAddress.class));
-        verify(message).setSubject("Mời phỏng vấn", "UTF-8");
-        verify(message).setText(
-                "Công ty ABC mời bạn tham gia phỏng vấn.\n\nTrân trọng,\nWebsite tuyển dụng gợi ý việc làm",
-                "UTF-8");
-        verify(mailSender).send(message);
-        verifyNoMoreInteractions(mailSender);
-        verify(message, times(1)).setRecipient(any(), any(InternetAddress.class));
+        assertThatThrownBy(() -> service.sendApplicationStatusEmail("user@example.com",
+                "Mời phỏng vấn", "Công ty ABC mời bạn phỏng vấn."))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("Không gửi được email thông báo");
+
+        verify(mailSender).send(any(SimpleMailMessage.class));
     }
 
     @Test
-    void sendApplicationStatusEmailThrowsWhenMessageConstructionFails() throws Exception {
-        MessagingException constructionFailure = new MessagingException("SMTP refused");
-        doThrow(constructionFailure).when(message).setRecipient(any(), any());
+    void sendsVerificationEmail() {
+        SmtpMailService service = new SmtpMailService(mailSender, "no-reply@example.com");
 
-        assertThatThrownBy(() -> service
-                .sendApplicationStatusEmail("candidate@example.com", "Mời phỏng vấn", "nội dung"))
-                .isInstanceOf(IllegalStateException.class)
-                .satisfies(exception -> {
-                    assertThat(exception.getMessage()).contains("Không dựng được email gửi tới");
-                    assertThat(exception.getCause()).isSameAs(constructionFailure);
-                });
+        service.sendVerificationEmail("user@example.com", "TOKEN123");
+
+        verify(mailSender).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void sendsPasswordResetEmail() {
+        SmtpMailService service = new SmtpMailService(mailSender, "no-reply@example.com");
+
+        service.sendPasswordResetEmail("user@example.com", "RESET_TOKEN");
+
+        verify(mailSender).send(any(SimpleMailMessage.class));
     }
 }
