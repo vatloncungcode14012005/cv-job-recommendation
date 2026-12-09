@@ -3,6 +3,7 @@ package vn.tuyendung.backend.auth.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -49,6 +50,7 @@ import vn.tuyendung.backend.auth.repository.KyNangUngVienRepository;
 import vn.tuyendung.backend.auth.repository.RecommendationDataRepository;
 import vn.tuyendung.backend.auth.repository.RecommendationDataRepository.JobData;
 import vn.tuyendung.backend.auth.repository.RecommendationDataRepository.JobSkillData;
+import vn.tuyendung.backend.auth.repository.SkillCatalogRepository;
 import vn.tuyendung.backend.auth.repository.TaiKhoanRepository;
 import vn.tuyendung.backend.auth.repository.TinTuyenDungRepository;
 
@@ -82,6 +84,7 @@ public class EmployerCandidateRecommendationService {
     private final HocVanRepository hocVanRepository;
     private final CvRepository cvRepository;
     private final CvStorageService cvStorageService;
+    private final SkillCatalogRepository skillCatalogRepository;
     private final BigDecimal alpha;
     private final BigDecimal beta;
     private final BigDecimal gamma;
@@ -99,6 +102,7 @@ public class EmployerCandidateRecommendationService {
             HocVanRepository hocVanRepository,
             CvRepository cvRepository,
             CvStorageService cvStorageService,
+            SkillCatalogRepository skillCatalogRepository,
             @Value("${app.recommendation.alpha:0.40}") BigDecimal alpha,
             @Value("${app.recommendation.beta:0.40}") BigDecimal beta,
             @Value("${app.recommendation.gamma:0.20}") BigDecimal gamma) {
@@ -114,6 +118,7 @@ public class EmployerCandidateRecommendationService {
         this.hocVanRepository = hocVanRepository;
         this.cvRepository = cvRepository;
         this.cvStorageService = cvStorageService;
+        this.skillCatalogRepository = skillCatalogRepository;
         this.alpha = alpha;
         this.beta = beta;
         this.gamma = gamma;
@@ -156,16 +161,16 @@ public class EmployerCandidateRecommendationService {
                 .findExperiences(profileIds).stream()
                 .collect(Collectors.groupingBy(ProfileExperience::profileId));
 
+        SkillCatalogMatcher matcher = SkillCatalogMatcher.from(skillCatalogRepository.findActiveSkills());
+
         List<AiJobRecommendationRequest.Profile> aiProfiles = new ArrayList<>();
         for (ProfileCandidate candidate : candidates) {
             ProfileData profile = profiles.get(candidate.profileId());
             if (profile == null) {
                 continue;
             }
-            List<AiRecommendationRequest.Skill> profileSkills = skills
-                    .getOrDefault(candidate.profileId(), List.of()).stream()
-                    .map(skill -> new AiRecommendationRequest.Skill(skill.categoryId(), skill.name()))
-                    .toList();
+            List<AiRecommendationRequest.Skill> profileSkills = resolveProfileSkills(
+                    skills.getOrDefault(candidate.profileId(), List.of()), matcher);
             List<AiRecommendationRequest.Experience> profileExperiences = experiences
                     .getOrDefault(candidate.profileId(), List.of()).stream()
                     .map(experience -> new AiRecommendationRequest.Experience(
@@ -188,7 +193,7 @@ public class EmployerCandidateRecommendationService {
         AiJobRecommendationRequest request = new AiJobRecommendationRequest(
                 new AiJobRecommendationRequest.Job(
                         job.getJobId(), data.location(), data.salaryMax(), data.minExperience(),
-                        data.jobLevel(), jobSkills),
+                        data.jobLevel(), data.workType(), jobSkills),
                 aiProfiles,
                 alpha,
                 beta,
@@ -368,6 +373,26 @@ public class EmployerCandidateRecommendationService {
                     "Chỉ xem được ứng viên gợi ý cho tin đã duyệt.");
         }
         return job;
+    }
+
+    private static List<AiRecommendationRequest.Skill> resolveProfileSkills(
+            List<ProfileSkill> rawSkills, SkillCatalogMatcher matcher) {
+        if (rawSkills == null || rawSkills.isEmpty()) {
+            return List.of();
+        }
+        Map<String, AiRecommendationRequest.Skill> resolved = new LinkedHashMap<>();
+        for (ProfileSkill skill : rawSkills) {
+            Long categoryId = skill.categoryId();
+            if (categoryId == null) {
+                categoryId = matcher.resolveCategoryId(skill.name());
+            }
+            String name = matcher.canonicalName(categoryId, skill.name());
+            String key = categoryId != null
+                    ? "id:" + categoryId
+                    : "name:" + SkillCatalogMatcher.normalize(name).replace(" ", "");
+            resolved.putIfAbsent(key, new AiRecommendationRequest.Skill(categoryId, name));
+        }
+        return new ArrayList<>(resolved.values());
     }
 
     private static List<String> nullToEmpty(List<String> values) {

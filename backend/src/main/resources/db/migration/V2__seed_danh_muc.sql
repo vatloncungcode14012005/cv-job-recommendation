@@ -37,7 +37,12 @@ WITH seed (type, name, aliases) AS (
         ('INDUSTRY'::loai_danh_muc, 'Xây dựng và kiến trúc', '["Xây dựng", "Kiến trúc", "Construction", "Architecture"]'::jsonb)
 )
 INSERT INTO danh_muc (type, name, aliases)
-;
+SELECT s.type, s.name, s.aliases
+FROM seed s
+WHERE NOT EXISTS (
+    SELECT 1 FROM danh_muc d
+    WHERE d.type = s.type AND lower(d.name) = lower(s.name)
+);
 
 -- -----------------------------------------------------------------------------
 -- 2. Danh muc ky nang (type = SKILL)
@@ -171,4 +176,9 @@ WITH seed (type, name, aliases) AS (
         ('SKILL'::loai_danh_muc, 'Microsoft Office', '["Office", "Word", "PowerPoint"]'::jsonb)
 )
 INSERT INTO danh_muc (type, name, aliases)
-;
+SELECT s.type, s.name, s.aliases
+FROM seed s
+WHERE NOT EXISTS (
+    SELECT 1 FROM danh_muc d
+    WHERE d.type = s.type AND lower(d.name) = lower(s.name)
+);

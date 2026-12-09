@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import vn.tuyendung.backend.auth.dto.AiJobAnalysisRequest;
 import vn.tuyendung.backend.auth.dto.AiJobAnalysisResponse;
 import vn.tuyendung.backend.auth.dto.SkillCatalogEntry;
+import vn.tuyendung.backend.auth.entity.CapBacTin;
 import vn.tuyendung.backend.auth.entity.TinKyNang;
 import vn.tuyendung.backend.auth.entity.TinTuyenDung;
 import vn.tuyendung.backend.auth.entity.TrangThaiTin;
@@ -71,6 +72,7 @@ public class JobAnalysisService {
                     : response.model();
             embeddingRepository.upsertJobVector(jobId, model, response.vector());
             boSungKyNang(jobId, lienKet, response.skills(), danhMuc);
+            capNhatThongTinConThieu(tin, response);
             log.info("Phân tích tin {} xong: {} kỹ năng trích được.", jobId,
                     response.skills() == null ? 0 : response.skills().size());
             // FR-24: tin vừa duyệt có vector nên phải xuất hiện ở lần gợi ý kế tiếp.
@@ -158,6 +160,26 @@ public class JobAnalysisService {
                 .replace('đ', 'd')
                 .replace('Đ', 'D');
         return khongDau.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").trim();
+    }
+
+    private void capNhatThongTinConThieu(TinTuyenDung tin, AiJobAnalysisResponse response) {
+        boolean changed = false;
+        if (tin.getMinExperience() == null && response.minExperience() != null) {
+            tin.setMinExperience(response.minExperience());
+            changed = true;
+        }
+        if (tin.getJobLevel() == null && response.jobLevel() != null && !response.jobLevel().isBlank()) {
+            try {
+                tin.setJobLevel(CapBacTin.valueOf(response.jobLevel().trim().toUpperCase(Locale.ROOT)));
+                changed = true;
+            } catch (IllegalArgumentException ignored) {
+                // Bỏ qua nếu cấp bậc từ AI không nằm trong ENUM hợp lệ.
+            }
+        }
+        if (changed) {
+            tin.setUpdatedAt(OffsetDateTime.now());
+            tinTuyenDungRepository.save(tin);
+        }
     }
 
     private boolean rong(String value) {

@@ -14,7 +14,11 @@ import vn.tuyendung.backend.auth.dto.CvExtractionResponse;
 import vn.tuyendung.backend.auth.dto.CvResponse;
 import vn.tuyendung.backend.auth.entity.Cv;
 import vn.tuyendung.backend.auth.entity.HoSoUngVien;
+import vn.tuyendung.backend.auth.entity.HocVan;
+import vn.tuyendung.backend.auth.entity.KinhNghiem;
+import vn.tuyendung.backend.auth.entity.KyNangUngVien;
 import vn.tuyendung.backend.auth.entity.LoaiTepCv;
+import vn.tuyendung.backend.auth.entity.NguonKyNang;
 import vn.tuyendung.backend.auth.entity.TaiKhoan;
 import vn.tuyendung.backend.auth.entity.TrangThaiHoSo;
 import vn.tuyendung.backend.auth.entity.TrangThaiTaiKhoan;
@@ -23,8 +27,12 @@ import vn.tuyendung.backend.auth.entity.VaiTroTaiKhoan;
 import vn.tuyendung.backend.auth.exception.AuthException;
 import vn.tuyendung.backend.auth.repository.CvRepository;
 import vn.tuyendung.backend.auth.repository.HoSoUngVienRepository;
+import vn.tuyendung.backend.auth.repository.HocVanRepository;
+import vn.tuyendung.backend.auth.repository.KinhNghiemRepository;
+import vn.tuyendung.backend.auth.repository.KyNangUngVienRepository;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -55,13 +63,29 @@ class CvServiceTest {
     private CvStorageService cvStorageService;
 
     @Mock
+    private KyNangUngVienRepository kyNangUngVienRepository;
+
+    @Mock
+    private KinhNghiemRepository kinhNghiemRepository;
+
+    @Mock
+    private HocVanRepository hocVanRepository;
+
+    @Mock
     private ApplicationEventPublisher eventPublisher;
 
     private CvService service;
 
     @BeforeEach
     void setUp() {
-        service = new CvService(hoSoUngVienRepository, cvRepository, cvStorageService, eventPublisher);
+        service = new CvService(
+                hoSoUngVienRepository,
+                cvRepository,
+                cvStorageService,
+                kyNangUngVienRepository,
+                kinhNghiemRepository,
+                hocVanRepository,
+                eventPublisher);
     }
 
     @Test
@@ -204,19 +228,79 @@ class CvServiceTest {
     }
 
     @Test
-    void getExtractionReturnsTextWhenDone() {
+    void getExtractionReturnsTextAndStructuredDataWhenDone() {
         TaiKhoan account = account(12L);
-        when(hoSoUngVienRepository.findByTaiKhoanAccountId(12L)).thenReturn(Optional.of(hoSo(2L, account)));
+        HoSoUngVien profile = hoSo(2L, account);
+        profile.setDesiredPosition("Backend Developer");
+        when(hoSoUngVienRepository.findByTaiKhoanAccountId(12L)).thenReturn(Optional.of(profile));
         Cv cv = cv(6L, true);
         cv.setExtractionStatus(TrangThaiTrichXuat.DONE);
         cv.setExtractedText("Nguyen Van A - Backend Developer");
         when(cvRepository.findByCvIdAndHoSoProfileIdAndDeletedAtIsNull(6L, 2L))
                 .thenReturn(Optional.of(cv));
+        KyNangUngVien skill = new KyNangUngVien();
+        skill.setSkillId(1L);
+        skill.setSkillName("Java");
+        skill.setSource(NguonKyNang.EXTRACTED);
+        KinhNghiem exp = new KinhNghiem();
+        exp.setExpId(2L);
+        exp.setTitle("Backend Dev");
+        exp.setCompany("ACME");
+        exp.setStartDate(LocalDate.of(2022, 1, 1));
+        HocVan edu = new HocVan();
+        edu.setEduId(3L);
+        edu.setSchool("HUST");
+        when(kyNangUngVienRepository.findByHoSoProfileIdOrderBySkillNameAsc(2L)).thenReturn(List.of(skill));
+        when(kinhNghiemRepository.findByHoSoProfileIdOrderByStartDateDescExpIdDesc(2L)).thenReturn(List.of(exp));
+        when(hocVanRepository.findByHoSoProfileIdOrderByStartDateDescEduIdDesc(2L)).thenReturn(List.of(edu));
 
         CvExtractionResponse response = service.getExtraction(account, 6L);
 
         assertThat(response.extractionStatus()).isEqualTo(TrangThaiTrichXuat.DONE);
         assertThat(response.extractedText()).isEqualTo("Nguyen Van A - Backend Developer");
+        assertThat(response.desiredPosition()).isEqualTo("Backend Developer");
+        assertThat(response.errorCode()).isNull();
+        assertThat(response.skills()).hasSize(1);
+        assertThat(response.experiences()).hasSize(1);
+        assertThat(response.educations()).hasSize(1);
+    }
+
+    @Test
+    void getExtractionReturnsMsg03WhenUnsupportedLanguageFailed() {
+        TaiKhoan account = account(12L);
+        when(hoSoUngVienRepository.findByTaiKhoanAccountId(12L)).thenReturn(Optional.of(hoSo(2L, account)));
+        Cv cv = cv(6L, true);
+        cv.setExtractionStatus(TrangThaiTrichXuat.FAILED);
+        cv.setExtractedText("__ERROR__:CV_UNSUPPORTED_LANGUAGE");
+        when(cvRepository.findByCvIdAndHoSoProfileIdAndDeletedAtIsNull(6L, 2L))
+                .thenReturn(Optional.of(cv));
+
+        CvExtractionResponse response = service.getExtraction(account, 6L);
+
+        assertThat(response.extractionStatus()).isEqualTo(TrangThaiTrichXuat.FAILED);
+        assertThat(response.extractedText()).isNull();
+        assertThat(response.errorCode()).isEqualTo("CV_UNSUPPORTED_LANGUAGE");
+        assertThat(response.errorMessage())
+                .isEqualTo("CV không thuộc tiếng Việt hoặc tiếng Anh nên chưa hỗ trợ trích xuất.");
+    }
+
+    @Test
+    void getExtractionReturnsMsg02WhenScanFailed() {
+        TaiKhoan account = account(12L);
+        when(hoSoUngVienRepository.findByTaiKhoanAccountId(12L)).thenReturn(Optional.of(hoSo(2L, account)));
+        Cv cv = cv(6L, true);
+        cv.setExtractionStatus(TrangThaiTrichXuat.FAILED);
+        cv.setExtractedText("__ERROR__:CV_EXTRACT_EMPTY");
+        when(cvRepository.findByCvIdAndHoSoProfileIdAndDeletedAtIsNull(6L, 2L))
+                .thenReturn(Optional.of(cv));
+
+        CvExtractionResponse response = service.getExtraction(account, 6L);
+
+        assertThat(response.extractionStatus()).isEqualTo(TrangThaiTrichXuat.FAILED);
+        assertThat(response.extractedText()).isNull();
+        assertThat(response.errorCode()).isEqualTo("CV_EXTRACT_EMPTY");
+        assertThat(response.errorMessage())
+                .isEqualTo("Không đọc được văn bản trong CV. Vui lòng nhập tay thông tin.");
     }
 
     @Test

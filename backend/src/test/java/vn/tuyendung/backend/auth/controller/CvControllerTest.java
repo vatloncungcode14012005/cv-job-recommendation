@@ -147,14 +147,25 @@ class CvControllerTest {
     @Test
     void getExtractionReturns200WhenDone() throws Exception {
         when(cvService.getExtraction(any(TaiKhoan.class), eq(10L))).thenReturn(
-                new CvExtractionResponse(10L, TrangThaiTrichXuat.DONE, "Nguyen Van A", OffsetDateTime.now()));
+                new CvExtractionResponse(
+                        10L,
+                        TrangThaiTrichXuat.DONE,
+                        "Nguyen Van A",
+                        null,
+                        null,
+                        "Backend Developer",
+                        List.of(),
+                        List.of(),
+                        List.of(),
+                        OffsetDateTime.now()));
 
         mockMvc.perform(get("/api/v1/candidates/me/cv/10/extraction")
                         .header("Authorization", "Bearer token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cvId").value(10))
                 .andExpect(jsonPath("$.extractionStatus").value("DONE"))
-                .andExpect(jsonPath("$.extractedText").value("Nguyen Van A"));
+                .andExpect(jsonPath("$.extractedText").value("Nguyen Van A"))
+                .andExpect(jsonPath("$.desiredPosition").value("Backend Developer"));
     }
 
     @Test

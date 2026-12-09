@@ -7,8 +7,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import vn.tuyendung.backend.auth.dto.CvExtractionResponse;
 import vn.tuyendung.backend.auth.dto.CvResponse;
+import vn.tuyendung.backend.auth.dto.EducationResponse;
+import vn.tuyendung.backend.auth.dto.ExperienceResponse;
+import vn.tuyendung.backend.auth.dto.SkillResponse;
 import vn.tuyendung.backend.auth.entity.Cv;
 import vn.tuyendung.backend.auth.entity.HoSoUngVien;
+import vn.tuyendung.backend.auth.entity.HocVan;
+import vn.tuyendung.backend.auth.entity.KinhNghiem;
+import vn.tuyendung.backend.auth.entity.KyNangUngVien;
 import vn.tuyendung.backend.auth.entity.LoaiTepCv;
 import vn.tuyendung.backend.auth.entity.TaiKhoan;
 import vn.tuyendung.backend.auth.entity.TrangThaiHoSo;
@@ -16,6 +22,9 @@ import vn.tuyendung.backend.auth.entity.TrangThaiTrichXuat;
 import vn.tuyendung.backend.auth.exception.AuthException;
 import vn.tuyendung.backend.auth.repository.CvRepository;
 import vn.tuyendung.backend.auth.repository.HoSoUngVienRepository;
+import vn.tuyendung.backend.auth.repository.HocVanRepository;
+import vn.tuyendung.backend.auth.repository.KinhNghiemRepository;
+import vn.tuyendung.backend.auth.repository.KyNangUngVienRepository;
 
 import java.io.IOException;
 import java.security.MessageDigest;
@@ -37,15 +46,24 @@ public class CvService {
     private final HoSoUngVienRepository hoSoUngVienRepository;
     private final CvRepository cvRepository;
     private final CvStorageService cvStorageService;
+    private final KyNangUngVienRepository kyNangUngVienRepository;
+    private final KinhNghiemRepository kinhNghiemRepository;
+    private final HocVanRepository hocVanRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public CvService(HoSoUngVienRepository hoSoUngVienRepository,
                      CvRepository cvRepository,
                      CvStorageService cvStorageService,
+                     KyNangUngVienRepository kyNangUngVienRepository,
+                     KinhNghiemRepository kinhNghiemRepository,
+                     HocVanRepository hocVanRepository,
                      ApplicationEventPublisher eventPublisher) {
         this.hoSoUngVienRepository = hoSoUngVienRepository;
         this.cvRepository = cvRepository;
         this.cvStorageService = cvStorageService;
+        this.kyNangUngVienRepository = kyNangUngVienRepository;
+        this.kinhNghiemRepository = kinhNghiemRepository;
+        this.hocVanRepository = hocVanRepository;
         this.eventPublisher = eventPublisher;
     }
 
@@ -182,9 +200,99 @@ public class CvService {
     @Transactional(readOnly = true)
     public CvExtractionResponse getExtraction(TaiKhoan account, Long cvId) {
         HoSoUngVien hoSo = requireProfile(account);
-        Cv cv = requireCv(hoSo.getProfileId(), cvId);
-        String text = cv.getExtractionStatus() == TrangThaiTrichXuat.DONE ? cv.getExtractedText() : null;
-        return new CvExtractionResponse(cv.getCvId(), cv.getExtractionStatus(), text, cv.getUpdatedAt());
+        Long profileId = hoSo.getProfileId();
+        Cv cv = requireCv(profileId, cvId);
+        TrangThaiTrichXuat status = cv.getExtractionStatus();
+
+        if (status == TrangThaiTrichXuat.DONE) {
+            List<SkillResponse> skills = kyNangUngVienRepository
+                    .findByHoSoProfileIdOrderBySkillNameAsc(profileId).stream()
+                    .map(this::toSkillResponse)
+                    .toList();
+            List<ExperienceResponse> experiences = kinhNghiemRepository
+                    .findByHoSoProfileIdOrderByStartDateDescExpIdDesc(profileId).stream()
+                    .map(this::toExperienceResponse)
+                    .toList();
+            List<EducationResponse> educations = hocVanRepository
+                    .findByHoSoProfileIdOrderByStartDateDescEduIdDesc(profileId).stream()
+                    .map(this::toEducationResponse)
+                    .toList();
+            return new CvExtractionResponse(
+                    cv.getCvId(),
+                    status,
+                    cv.getExtractedText(),
+                    null,
+                    null,
+                    hoSo.getDesiredPosition(),
+                    skills,
+                    experiences,
+                    educations,
+                    cv.getUpdatedAt());
+        }
+
+        String errorCode = null;
+        String errorMessage = null;
+        if (status == TrangThaiTrichXuat.FAILED) {
+            errorCode = decodeErrorCode(cv.getExtractedText());
+            errorMessage = errorMessageFor(errorCode);
+        }
+
+        return new CvExtractionResponse(
+                cv.getCvId(),
+                status,
+                null,
+                errorCode,
+                errorMessage,
+                null,
+                List.of(),
+                List.of(),
+                List.of(),
+                cv.getUpdatedAt());
+    }
+
+    private String decodeErrorCode(String rawExtractedText) {
+        if (rawExtractedText != null && rawExtractedText.startsWith(CvExtractionService.ERROR_PREFIX)) {
+            String code = rawExtractedText.substring(CvExtractionService.ERROR_PREFIX.length()).trim();
+            if (!code.isEmpty()) {
+                return code;
+            }
+        }
+        return "CV_EXTRACT_FAILED";
+    }
+
+    private String errorMessageFor(String errorCode) {
+        if ("CV_UNSUPPORTED_LANGUAGE".equals(errorCode)) {
+            return "CV không thuộc tiếng Việt hoặc tiếng Anh nên chưa hỗ trợ trích xuất.";
+        }
+        return "Không đọc được văn bản trong CV. Vui lòng nhập tay thông tin.";
+    }
+
+    private SkillResponse toSkillResponse(KyNangUngVien entity) {
+        return new SkillResponse(
+                entity.getSkillId(),
+                entity.getSkillName(),
+                entity.getLevel() == null ? null : entity.getLevel().intValue(),
+                entity.getSource());
+    }
+
+    private ExperienceResponse toExperienceResponse(KinhNghiem entity) {
+        return new ExperienceResponse(
+                entity.getExpId(),
+                entity.getTitle(),
+                entity.getCompany(),
+                entity.getStartDate(),
+                entity.getEndDate(),
+                entity.getDescription());
+    }
+
+    private EducationResponse toEducationResponse(HocVan entity) {
+        return new EducationResponse(
+                entity.getEduId(),
+                entity.getSchool(),
+                entity.getMajor(),
+                entity.getDegree(),
+                entity.getStartDate(),
+                entity.getEndDate());
     }
 
     private HoSoUngVien requireProfile(TaiKhoan account) {

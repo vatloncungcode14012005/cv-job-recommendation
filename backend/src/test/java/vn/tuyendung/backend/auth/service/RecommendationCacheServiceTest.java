@@ -39,7 +39,7 @@ class RecommendationCacheServiceTest {
 
     @Test
     void returnsEmptyWhenNoValidRow() {
-        when(recommendationCacheRepository.findValid(eq(2L), any(OffsetDateTime.class), eq(10)))
+        when(recommendationCacheRepository.findValid(eq(2L), any(OffsetDateTime.class), eq(30)))
                 .thenReturn(List.of());
 
         assertThat(service.findCached(2L)).isEmpty();
@@ -47,7 +47,7 @@ class RecommendationCacheServiceTest {
 
     @Test
     void mapsCachedRowsToRecommendationItems() {
-        when(recommendationCacheRepository.findValid(eq(2L), any(OffsetDateTime.class), eq(10)))
+        when(recommendationCacheRepository.findValid(eq(2L), any(OffsetDateTime.class), eq(30)))
                 .thenReturn(List.of(new CachedRecommendation(
                         7L, new BigDecimal("88.5"), List.of("Java"), List.of("Docker"))));
 

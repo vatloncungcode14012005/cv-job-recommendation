@@ -39,49 +39,60 @@ class RecommendationBehaviorRerankerTest {
     }
 
     @Test
-    void boostsSavedDemotesSkippedAndDropsUnsaved() {
+    void keepsUnsavedDemotesSkippedBy10AndBoostsSavedOrSimilarJobs() {
         List<AiRecommendationResponse.Item> items = List.of(
                 item(7L, "80", List.of("Java")),
                 item(8L, "78", List.of("Spring")),
-                item(9L, "75", List.of("React")));
+                item(9L, "75", List.of("React")),
+                item(10L, "74", List.of("NodeJS")));
         when(phanHoiRepository.findLatestActions(eq(2L), anyList(), any())).thenReturn(Map.of(
                 7L, HanhDongPhanHoi.UNSAVE,
                 8L, HanhDongPhanHoi.SAVE,
                 9L, HanhDongPhanHoi.SKIP));
+        when(phanHoiRepository.findMaxSimilarityToPositiveJobs(eq(2L), anyList(), any())).thenReturn(Map.of(
+                9L, 0.90,
+                10L, 0.70));
 
         List<AiRecommendationResponse.Item> result = reranker.rerank(2L, items);
 
+        // UNSAVE không bị xóa (vẫn giữ nguyên 80), SAVE +3 -> 81, job 10 tương đồng SAVE/APPLY +2 -> 76, SKIP -10 -> 65 (không cộng tương đồng).
         assertThat(result).extracting(AiRecommendationResponse.Item::jobId)
-                .containsExactly(8L, 9L);
-        assertThat(result.get(0).score()).isEqualByComparingTo("86");
-        assertThat(result.get(0).matchedSkills()).containsExactly("Spring");
-        assertThat(result.get(1).score()).isEqualByComparingTo("67");
+                .containsExactly(8L, 7L, 10L, 9L);
+        assertThat(result.get(0).score()).isEqualByComparingTo("81");
+        assertThat(result.get(1).score()).isEqualByComparingTo("80");
+        assertThat(result.get(2).score()).isEqualByComparingTo("76");
+        assertThat(result.get(3).score()).isEqualByComparingTo("65");
     }
 
     @Test
-    void appliesApplyAndViewDeltasThenSortsDescending() {
+    void appliesSimilarityBoostsOfPlus2AndPlus3ForPositiveJobs() {
         List<AiRecommendationResponse.Item> items = List.of(
                 item(7L, "50", List.of()),
-                item(8L, "50", List.of()));
+                item(8L, "50", List.of()),
+                item(9L, "50", List.of()));
         when(phanHoiRepository.findLatestActions(eq(2L), anyList(), any())).thenReturn(Map.of(
-                7L, HanhDongPhanHoi.VIEW,
-                8L, HanhDongPhanHoi.APPLY));
+                7L, HanhDongPhanHoi.VIEW));
+        when(phanHoiRepository.findMaxSimilarityToPositiveJobs(eq(2L), anyList(), any())).thenReturn(Map.of(
+                7L, 0.72,
+                8L, 0.85,
+                9L, 0.40));
 
         List<AiRecommendationResponse.Item> result = reranker.rerank(2L, items);
 
         assertThat(result).extracting(AiRecommendationResponse.Item::jobId)
-                .containsExactly(8L, 7L);
-        assertThat(result.get(0).score()).isEqualByComparingTo("60");
+                .containsExactly(8L, 7L, 9L);
+        assertThat(result.get(0).score()).isEqualByComparingTo("53");
         assertThat(result.get(1).score()).isEqualByComparingTo("52");
+        assertThat(result.get(2).score()).isEqualByComparingTo("50");
     }
 
     @Test
     void clampsScoresWithinZeroToHundred() {
         List<AiRecommendationResponse.Item> items = List.of(
-                item(7L, "96", List.of()),
+                item(7L, "99", List.of()),
                 item(8L, "5", List.of()));
         when(phanHoiRepository.findLatestActions(eq(2L), anyList(), any())).thenReturn(Map.of(
-                7L, HanhDongPhanHoi.SAVE,
+                7L, HanhDongPhanHoi.APPLY,
                 8L, HanhDongPhanHoi.SKIP));
 
         List<AiRecommendationResponse.Item> result = reranker.rerank(2L, items);
@@ -109,6 +120,7 @@ class RecommendationBehaviorRerankerTest {
     void returnsItemsUnchangedWhenNoBehaviorData() {
         List<AiRecommendationResponse.Item> items = List.of(item(7L, "80", List.of()));
         when(phanHoiRepository.findLatestActions(eq(2L), anyList(), any())).thenReturn(Map.of());
+        when(phanHoiRepository.findMaxSimilarityToPositiveJobs(eq(2L), anyList(), any())).thenReturn(Map.of());
 
         List<AiRecommendationResponse.Item> result = reranker.rerank(2L, items);
 
@@ -127,11 +139,13 @@ class RecommendationBehaviorRerankerTest {
     void queriesLatestActionsWithinConfiguredWindow() {
         reranker = new RecommendationBehaviorReranker(phanHoiRepository, 10);
         when(phanHoiRepository.findLatestActions(eq(2L), anyList(), any())).thenReturn(Map.of());
+        when(phanHoiRepository.findMaxSimilarityToPositiveJobs(eq(2L), anyList(), any())).thenReturn(Map.of());
 
         reranker.rerank(2L, List.of(item(7L, "80", List.of())));
 
         ArgumentCaptor<OffsetDateTime> since = ArgumentCaptor.forClass(OffsetDateTime.class);
         verify(phanHoiRepository).findLatestActions(eq(2L), eq(List.of(7L)), since.capture());
+        verify(phanHoiRepository).findMaxSimilarityToPositiveJobs(eq(2L), eq(List.of(7L)), any());
         assertThat(Duration.between(since.getValue(), OffsetDateTime.now()).toDays()).isEqualTo(10);
     }
 

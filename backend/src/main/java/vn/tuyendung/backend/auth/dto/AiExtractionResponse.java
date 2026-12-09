@@ -1,12 +1,49 @@
 package vn.tuyendung.backend.auth.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
+
+import java.time.LocalDate;
+import java.util.List;
 
 /**
- * Phản hồi tối thiểu của ai-service cho M10. M42 sẽ mở rộng thêm kỹ năng/kinh nghiệm/học vấn.
+ * Phản hồi trích xuất CV có cấu trúc từ ai-service (FR-07, UC-07, M42–M43).
  */
+@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public record AiExtractionResponse(
         String text,
-        @JsonProperty("page_count") Integer pageCount
+        Integer pageCount,
+        String language,
+        String desiredPosition,
+        List<ExtractedSkill> skills,
+        List<ExtractedExperience> experiences,
+        List<ExtractedEducation> educations
 ) {
+
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record ExtractedSkill(
+            String name,
+            Long categoryId
+    ) {
+    }
+
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record ExtractedExperience(
+            String title,
+            String company,
+            LocalDate startDate,
+            LocalDate endDate,
+            String description
+    ) {
+    }
+
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public record ExtractedEducation(
+            String school,
+            String major,
+            String degree,
+            LocalDate startDate,
+            LocalDate endDate
+    ) {
+    }
 }

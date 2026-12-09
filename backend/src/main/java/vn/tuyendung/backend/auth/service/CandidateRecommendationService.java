@@ -87,7 +87,18 @@ public class CandidateRecommendationService {
             }
         }
 
-        List<AiRecommendationResponse.Item> matchedAll = scored.stream()
+        if (scored.isEmpty()) {
+            return noMatch(scored);
+        }
+
+        // Cache giữ trọn nhóm Top-30 điểm nội dung để re-ranking trên cache hit vẫn đôn được tin hạng dưới lên.
+        if (cached.isEmpty()) {
+            recommendationCacheService.store(profileId, scored);
+        }
+
+        // Re-ranking hành vi (M34, §1.1.6) chạy TRƯỚC khi lọc ngưỡng BR-09 (≥ 50%) và cắt Top-10.
+        List<AiRecommendationResponse.Item> reranked = behaviorReranker.rerank(profileId, scored);
+        List<AiRecommendationResponse.Item> matchedAll = reranked.stream()
                 .filter(item -> item != null && item.score() != null
                         && item.score().compareTo(MATCH_THRESHOLD) >= 0)
                 .limit(MAX_LIMIT)
@@ -97,18 +108,7 @@ public class CandidateRecommendationService {
             return noMatch(scored);
         }
 
-        // Chỉ ghi cache khi vừa tính lại; cache luôn giữ đủ Top-10 để phục vụ mọi `limit`.
-        if (cached.isEmpty()) {
-            recommendationCacheService.store(profileId, matchedAll);
-        }
-
-        // Re-ranking nhẹ theo hành vi (M34): đổi thứ tự/điểm trên Top đạt ngưỡng, loại tin UNSAVE.
-        List<AiRecommendationResponse.Item> reranked = behaviorReranker.rerank(profileId, matchedAll);
-        if (reranked.isEmpty()) {
-            return noMatch(scored);
-        }
-
-        List<AiRecommendationResponse.Item> matched = reranked.stream()
+        List<AiRecommendationResponse.Item> matched = matchedAll.stream()
                 .limit(limit)
                 .toList();
 

@@ -156,6 +156,31 @@ class JobAnalysisServiceTest {
     }
 
     @Test
+    void analyzeBackfillsMinExperienceAndJobLevelWhenBlankOnJob() {
+        TinTuyenDung tin = tin(100L, TrangThaiTin.APPROVED);
+        tin.setMinExperience(null);
+        tin.setJobLevel(null);
+        when(tinTuyenDungRepository.findById(100L)).thenReturn(Optional.of(tin));
+        when(tinKyNangRepository.findByJobId(100L)).thenReturn(List.of());
+        when(skillCatalogRepository.findActiveSkills()).thenReturn(catalog());
+        when(skillCatalogRepository.findNameById(1L)).thenReturn("Công nghệ thông tin");
+        when(aiJobAnalysisClient.analyze(any(AiJobAnalysisRequest.class))).thenReturn(
+                new AiJobAnalysisResponse(
+                        List.of("Java"),
+                        new BigDecimal("3.0"),
+                        "SENIOR",
+                        Collections.nCopies(384, 0.5),
+                        "paraphrase-multilingual-MiniLM-L12-v2",
+                        384));
+
+        service.analyze(100L);
+
+        assertThat(tin.getMinExperience()).isEqualByComparingTo("3.0");
+        assertThat(tin.getJobLevel()).isEqualTo(CapBacTin.SENIOR);
+        verify(tinTuyenDungRepository).save(tin);
+    }
+
+    @Test
     void chuanHoaRemovesAccentsAndNormalisesSpaces() {
         assertThat(JobAnalysisService.chuanHoa("  Kỹ   Năng Địa Chỉ ")).isEqualTo("ky nang dia chi");
     }

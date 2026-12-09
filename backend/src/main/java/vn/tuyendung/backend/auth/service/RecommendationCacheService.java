@@ -24,7 +24,7 @@ import vn.tuyendung.backend.auth.repository.RecommendationCacheRepository.Cached
 public class RecommendationCacheService {
 
     static final String MODEL_VERSION = "paraphrase-multilingual-MiniLM-L12-v2";
-    static final int MAX_CACHED = 10;
+    static final int MAX_CACHED = 30;
 
     private static final Logger log = LoggerFactory.getLogger(RecommendationCacheService.class);
 

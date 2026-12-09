@@ -16,21 +16,23 @@ import vn.tuyendung.backend.auth.entity.HanhDongPhanHoi;
 import vn.tuyendung.backend.auth.repository.PhanHoiRepository;
 
 /**
- * Re-ranking nhẹ theo hành vi (M34 → M16/M17, FR-24) — sau khi đã có danh sách tin đạt ngưỡng
- * từ bộ máy nội dung, điều chỉnh điểm theo sự kiện phản hồi gần nhất của ứng viên để thứ tự phù
- * hợp với quan tâm thực tế: {@code SAVE}/{@code APPLY} nâng nhẹ, {@code VIEW} nâng rất nhẹ,
- * {@code SKIP} hạ nhẹ, {@code UNSAVE} loại khỏi danh sách. Điểm luôn giữ trong 0–100 và thứ tự
- * sau điều chỉnh giảm dần (hoà thì {@code job_id} tăng dần) để ổn định.
+ * Re-ranking nhẹ theo hành vi (M34 → M16/M17, FR-24, Phần 1–4 §1.1.6):
+ * - Hạ {@code -10} điểm đối với tin ứng viên đã {@code SKIP}.
+ * - Cộng nhẹ {@code +2..+3} điểm cho tin tương đồng với các tin đã {@code SAVE}/{@code APPLY}
+ *   (hoặc chính tin đã {@code SAVE}/{@code APPLY} nếu còn trong danh sách).
+ * - Không loại tin đã {@code UNSAVE} khỏi danh sách gợi ý.
  *
- * Cache Top-10 vẫn lưu điểm nội dung; re-ranking chạy mỗi lần đọc nên phản ánh hành vi mới nhất.
+ * Điểm luôn giữ trong 0–100 và thứ tự sau điều chỉnh giảm dần (hoà thì {@code job_id} tăng dần).
+ * Re-ranking chạy trước khi lọc ngưỡng BR-09 (≥ 50%) và cắt Top-10 để không lọt tin dưới ngưỡng.
  */
 @Service
 public class RecommendationBehaviorReranker {
 
-    static final BigDecimal DELTA_APPLY = BigDecimal.valueOf(10);
-    static final BigDecimal DELTA_SAVE = BigDecimal.valueOf(8);
-    static final BigDecimal DELTA_VIEW = BigDecimal.valueOf(2);
-    static final BigDecimal DELTA_SKIP = BigDecimal.valueOf(-8);
+    static final BigDecimal DELTA_SKIP = BigDecimal.valueOf(-10);
+    static final BigDecimal DELTA_SIMILAR_LOW = BigDecimal.valueOf(2);
+    static final BigDecimal DELTA_SIMILAR_HIGH = BigDecimal.valueOf(3);
+    static final double SIMILARITY_THRESHOLD_LOW = 0.65;
+    static final double SIMILARITY_THRESHOLD_HIGH = 0.80;
 
     private static final BigDecimal MIN_SCORE = BigDecimal.ZERO;
     private static final BigDecimal MAX_SCORE = BigDecimal.valueOf(100);
@@ -61,21 +63,25 @@ public class RecommendationBehaviorReranker {
 
         OffsetDateTime since = OffsetDateTime.now().minusDays(Math.max(windowDays, 0));
         Map<Long, HanhDongPhanHoi> latest = phanHoiRepository.findLatestActions(profileId, jobIds, since);
-        if (latest.isEmpty()) {
+        Map<Long, Double> similarToPositive = phanHoiRepository
+                .findMaxSimilarityToPositiveJobs(profileId, jobIds, since);
+
+        if ((latest == null || latest.isEmpty())
+                && (similarToPositive == null || similarToPositive.isEmpty())) {
             return items;
         }
 
-        List<AiRecommendationResponse.Item> reranked = new ArrayList<>();
+        List<AiRecommendationResponse.Item> reranked = new ArrayList<>(items.size());
         for (AiRecommendationResponse.Item item : items) {
             if (item == null) {
                 continue;
             }
-            HanhDongPhanHoi action = latest.get(item.jobId());
-            if (action == HanhDongPhanHoi.UNSAVE) {
-                continue;
-            }
-            BigDecimal delta = deltaFor(action);
-            BigDecimal score = delta.signum() == 0 ? item.score() : clamp(item.score().add(delta));
+            HanhDongPhanHoi action = latest == null ? null : latest.get(item.jobId());
+            Double maxSim = similarToPositive == null ? null : similarToPositive.get(item.jobId());
+            BigDecimal delta = deltaFor(action, maxSim);
+            BigDecimal score = (delta.signum() == 0 || item.score() == null)
+                    ? item.score()
+                    : clamp(item.score().add(delta));
             reranked.add(withScore(item, score));
         }
 
@@ -85,17 +91,22 @@ public class RecommendationBehaviorReranker {
         return reranked;
     }
 
-    private static BigDecimal deltaFor(HanhDongPhanHoi action) {
-        if (action == null) {
-            return BigDecimal.ZERO;
+    private static BigDecimal deltaFor(HanhDongPhanHoi action, Double maxSimilarity) {
+        if (action == HanhDongPhanHoi.SKIP) {
+            return DELTA_SKIP;
         }
-        return switch (action) {
-            case APPLY -> DELTA_APPLY;
-            case SAVE -> DELTA_SAVE;
-            case VIEW -> DELTA_VIEW;
-            case SKIP -> DELTA_SKIP;
-            case UNSAVE -> BigDecimal.ZERO;
-        };
+        if (action == HanhDongPhanHoi.SAVE || action == HanhDongPhanHoi.APPLY) {
+            return DELTA_SIMILAR_HIGH;
+        }
+        if (maxSimilarity != null) {
+            if (maxSimilarity >= SIMILARITY_THRESHOLD_HIGH) {
+                return DELTA_SIMILAR_HIGH;
+            }
+            if (maxSimilarity >= SIMILARITY_THRESHOLD_LOW) {
+                return DELTA_SIMILAR_LOW;
+            }
+        }
+        return BigDecimal.ZERO;
     }
 
     private static BigDecimal clamp(BigDecimal score) {

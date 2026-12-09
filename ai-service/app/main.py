@@ -1,15 +1,25 @@
 import hmac
+import json
 import os
 from datetime import date
-from io import BytesIO
 
-import pymupdf
-from docx import Document
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
+from app.cv_analysis import (
+    detect_cv_language,
+    extract_docx_text,
+    extract_pdf_text,
+    extract_structured_cv,
+)
 from app.embeddings import MODEL_NAME, Embedder, ModelUnavailableError, get_embedder
-from app.job_analysis import build_job_text, extract_skills
+from app.job_analysis import (
+    build_job_text,
+    extract_job_level,
+    extract_min_experience,
+    extract_skills,
+    merge_skills,
+)
 from app.recommendations import ALPHA, BETA, GAMMA, score_candidates, score_profiles, weights_valid
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -126,6 +136,7 @@ class JobRecommendationTarget(BaseModel):
     salary_max: float | None = None
     min_experience: float | None = None
     job_level: str | None = None
+    work_type: str | None = None
     skills: list[RecommendationJobSkill] = Field(default_factory=list)
 
 
@@ -138,29 +149,13 @@ class JobRecommendationRequest(BaseModel):
     as_of: date | None = None
 
 
-def _doc_pdf(data: bytes) -> tuple[str, int]:
-    with pymupdf.open(stream=data, filetype="pdf") as document:
-        text = "\n".join(page.get_text() for page in document)
-        return text, document.page_count
-
-
-def _doc_docx(data: bytes) -> tuple[str, int]:
-    document = Document(BytesIO(data))
-    lines = [paragraph.text.strip() for paragraph in document.paragraphs if paragraph.text.strip()]
-    for table in document.tables:
-        for row in table.rows:
-            cells = [cell.text.strip() for cell in row.cells if cell.text.strip()]
-            if cells:
-                lines.append(" | ".join(cells))
-    return "\n".join(lines), 1
-
-
 @app.post("/internal/v1/cv-analysis/extract")
 async def extract_cv(
     file: UploadFile = File(...),
+    skill_catalog: str | None = Form(default=None),
     x_service_token: str | None = Header(default=None, alias="X-Service-Token"),
 ) -> dict:
-    """Trích xuất văn bản thô từ CV PDF/DOCX (M10). M42 bổ sung kỹ năng/kinh nghiệm/học vấn."""
+    """Trích xuất văn bản và thông tin có cấu trúc từ CV PDF/DOCX (FR-07, UC-07, M42–M43)."""
     _kiem_token(x_service_token)
 
     data = await file.read()
@@ -178,9 +173,9 @@ async def extract_cv(
     name = (file.filename or "").lower()
     try:
         if name.endswith(".pdf") or data[:5] == b"%PDF-":
-            text, page_count = _doc_pdf(data)
+            text, page_count = extract_pdf_text(data)
         elif name.endswith(".docx") or data[:4] == b"PK\x03\x04":
-            text, page_count = _doc_docx(data)
+            text, page_count = extract_docx_text(data)
         else:
             raise HTTPException(
                 status_code=415,
@@ -207,7 +202,35 @@ async def extract_cv(
             },
         )
 
-    return {"text": text, "page_count": page_count}
+    language = detect_cv_language(text)
+    if language == "unsupported":
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "CV_UNSUPPORTED_LANGUAGE",
+                "message": "CV không thuộc tiếng Việt hoặc tiếng Anh nên chưa hỗ trợ trích xuất.",
+            },
+        )
+
+    parsed_catalog: list[dict] = []
+    if skill_catalog:
+        try:
+            loaded = json.loads(skill_catalog)
+            if isinstance(loaded, list):
+                parsed_catalog = [item for item in loaded if isinstance(item, dict)]
+        except ValueError:
+            parsed_catalog = []
+
+    structured = extract_structured_cv(text, parsed_catalog)
+    return {
+        "text": text,
+        "page_count": page_count,
+        "language": language,
+        "desired_position": structured["desired_position"],
+        "skills": structured["skills"],
+        "experiences": structured["experiences"],
+        "educations": structured["educations"],
+    }
 
 
 @app.post("/internal/v1/embeddings/profile")
@@ -252,12 +275,21 @@ def analyze_job(
     """Trích yêu cầu kỹ năng/kinh nghiệm/cấp bậc và sinh vector 384 chiều cho tin (M27/FR-15)."""
     _kiem_token(x_service_token)
 
+    resolved_min_exp = (
+        payload.min_experience
+        if payload.min_experience is not None
+        else extract_min_experience(payload.title, payload.description, payload.required_skills)
+    )
+    resolved_job_level = (payload.job_level or "").strip().upper() or extract_job_level(
+        payload.title, payload.description, payload.required_skills
+    )
+
     text = build_job_text(
         title=payload.title,
         description=payload.description,
         required_skills=payload.required_skills,
-        min_experience=payload.min_experience,
-        job_level=payload.job_level,
+        min_experience=resolved_min_exp,
+        job_level=resolved_job_level,
         location=payload.location,
         work_type=payload.work_type,
         industry=payload.industry,
@@ -271,11 +303,8 @@ def analyze_job(
             },
         )
 
-    skills = extract_skills(payload.required_skills, payload.description, payload.skill_catalog)
-    for name in payload.skills:
-        name = (name or "").strip()
-        if name and name not in skills:
-            skills.append(name)
+    extracted = extract_skills(payload.required_skills, payload.description, payload.skill_catalog)
+    skills = merge_skills(extracted, payload.skills, payload.skill_catalog)
 
     try:
         vector = embedder.encode(text)
@@ -290,8 +319,8 @@ def analyze_job(
 
     return {
         "skills": skills,
-        "min_experience": payload.min_experience,
-        "job_level": payload.job_level,
+        "min_experience": resolved_min_exp,
+        "job_level": resolved_job_level,
         "vector": vector,
         "model": MODEL_NAME,
         "dimension": len(vector),

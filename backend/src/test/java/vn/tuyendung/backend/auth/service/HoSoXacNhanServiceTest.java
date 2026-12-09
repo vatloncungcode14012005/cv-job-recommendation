@@ -17,6 +17,7 @@ import vn.tuyendung.backend.auth.dto.ProfileConfirmScreenResponse;
 import vn.tuyendung.backend.auth.dto.SkillItemRequest;
 import vn.tuyendung.backend.auth.dto.SkillListRequest;
 import vn.tuyendung.backend.auth.dto.SkillResponse;
+import vn.tuyendung.backend.auth.dto.SkillCatalogEntry;
 import vn.tuyendung.backend.auth.entity.Cv;
 import vn.tuyendung.backend.auth.entity.HoSoUngVien;
 import vn.tuyendung.backend.auth.entity.HocVan;
@@ -37,6 +38,7 @@ import vn.tuyendung.backend.auth.repository.HocVanRepository;
 import vn.tuyendung.backend.auth.repository.KetQuaGoiYRepository;
 import vn.tuyendung.backend.auth.repository.KinhNghiemRepository;
 import vn.tuyendung.backend.auth.repository.KyNangUngVienRepository;
+import vn.tuyendung.backend.auth.repository.SkillCatalogRepository;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -77,6 +79,9 @@ class HoSoXacNhanServiceTest {
     private EmbeddingRepository embeddingRepository;
 
     @Mock
+    private SkillCatalogRepository skillCatalogRepository;
+
+    @Mock
     private ApplicationEventPublisher eventPublisher;
 
     private HoSoXacNhanService service;
@@ -86,7 +91,7 @@ class HoSoXacNhanServiceTest {
     void setUp() {
         service = new HoSoXacNhanService(
                 hoSoUngVienRepository, kyNangUngVienRepository, kinhNghiemRepository, hocVanRepository,
-                cvRepository, ketQuaGoiYRepository, embeddingRepository, eventPublisher);
+                cvRepository, ketQuaGoiYRepository, embeddingRepository, skillCatalogRepository, eventPublisher);
         hoSo = hoSo(2L, TrangThaiHoSo.PENDING_CONFIRM);
         when(hoSoUngVienRepository.findByTaiKhoanAccountId(12L)).thenReturn(Optional.of(hoSo));
     }
@@ -164,6 +169,29 @@ class HoSoXacNhanServiceTest {
 
         verify(ketQuaGoiYRepository, never()).danhDauCanTinhLai(any(), any());
         verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void replaceSkillsPopulatesCategoryIdFromCatalogAndAliases() {
+        when(hoSoUngVienRepository.getReferenceById(2L)).thenReturn(hoSo);
+        when(skillCatalogRepository.findActiveSkills()).thenReturn(List.of(
+                new SkillCatalogEntry(12L, "JavaScript", List.of("JS", "ECMAScript")),
+                new SkillCatalogEntry(15L, "PostgreSQL", List.of("Postgres"))));
+        when(kyNangUngVienRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.replaceSkills(account(), new SkillListRequest(List.of(
+                new SkillItemRequest("JS", 4),
+                new SkillItemRequest("PostgreSQL", 3),
+                new SkillItemRequest("Custom Skill", 2))));
+
+        ArgumentCaptor<List<KyNangUngVien>> captor = ArgumentCaptor.forClass(List.class);
+        verify(kyNangUngVienRepository).saveAll(captor.capture());
+        assertThat(captor.getValue())
+                .extracting(KyNangUngVien::getSkillName, KyNangUngVien::getCategoryId)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("JS", 12L),
+                        org.assertj.core.groups.Tuple.tuple("PostgreSQL", 15L),
+                        org.assertj.core.groups.Tuple.tuple("Custom Skill", null));
     }
 
     @Test

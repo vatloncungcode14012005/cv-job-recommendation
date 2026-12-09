@@ -223,12 +223,13 @@ class CandidateRecommendationServiceTest {
     }
 
     @Test
-    void returnsNoMatchWhenRerankerDropsAllItems() {
+    void returnsNoMatchWhenRerankerPushesAllItemsBelow50Threshold() {
         when(hoSoUngVienRepository.findByTaiKhoanAccountId(1L))
                 .thenReturn(Optional.of(profile(TrangThaiHoSo.CONFIRMED)));
         when(recommendationScoringService.scoreTopCandidates(2L))
-                .thenReturn(List.of(item(7L, "80", List.of(), List.of("Docker"))));
-        when(behaviorReranker.rerank(eq(2L), anyList())).thenReturn(List.of());
+                .thenReturn(List.of(item(7L, "55", List.of(), List.of("Docker"))));
+        when(behaviorReranker.rerank(eq(2L), anyList()))
+                .thenReturn(List.of(item(7L, "45", List.of(), List.of("Docker"))));
         when(recommendationDataRepository.findLatestOpenJobs(5)).thenReturn(List.of());
 
         RecommendationResponse response = service.getRecommendations(1L, 10, true);
@@ -236,6 +237,30 @@ class CandidateRecommendationServiceTest {
         assertThat(response.fallback()).isEqualTo(RecommendationResponse.NO_MATCH);
         assertThat(response.items()).isEmpty();
         verify(recommendationDataRepository, never()).findJobSummaries(any());
+    }
+
+    @Test
+    void reranksBeforeThresholdAndTop10CutoffSoDemotedJobIsExcludedAndPromotedJobEnters() {
+        when(hoSoUngVienRepository.findByTaiKhoanAccountId(1L))
+                .thenReturn(Optional.of(profile(TrangThaiHoSo.CONFIRMED)));
+        List<AiRecommendationResponse.Item> rawScored = List.of(
+                item(1L, "55", List.of(), List.of()),
+                item(2L, "48", List.of(), List.of()),
+                item(3L, "60", List.of(), List.of()));
+        when(recommendationScoringService.scoreTopCandidates(2L)).thenReturn(rawScored);
+        when(behaviorReranker.rerank(2L, rawScored)).thenReturn(List.of(
+                item(3L, "60", List.of(), List.of()),
+                item(2L, "51", List.of(), List.of()),
+                item(1L, "45", List.of(), List.of())));
+        when(recommendationDataRepository.findJobSummaries(List.of(3L, 2L))).thenReturn(List.of(
+                summary(3L, "Job 3", "ACME"),
+                summary(2L, "Job 2", "Beta")));
+
+        RecommendationResponse response = service.getRecommendations(1L, 10, true);
+
+        assertThat(response.items()).extracting(RecommendationItemResponse::jobId)
+                .containsExactly(3L, 2L);
+        assertThat(response.items().get(1).score()).isEqualByComparingTo("51");
     }
 
     @Test

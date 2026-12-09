@@ -19,7 +19,7 @@ public class LoggingMailService implements MailService {
     private final String publicUrl;
 
     public LoggingMailService(@Value("${app.public-url}") String publicUrl) {
-        this.publicUrl = publicUrl;
+        this.publicUrl = publicUrl == null ? "" : publicUrl.replaceAll("/+$", "");
     }
 
     @Override

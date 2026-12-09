@@ -31,6 +31,7 @@ import vn.tuyendung.backend.auth.repository.HocVanRepository;
 import vn.tuyendung.backend.auth.repository.KetQuaGoiYRepository;
 import vn.tuyendung.backend.auth.repository.KinhNghiemRepository;
 import vn.tuyendung.backend.auth.repository.KyNangUngVienRepository;
+import vn.tuyendung.backend.auth.repository.SkillCatalogRepository;
 
 import java.time.OffsetDateTime;
 import java.util.Comparator;
@@ -55,6 +56,7 @@ public class HoSoXacNhanService {
     private final CvRepository cvRepository;
     private final KetQuaGoiYRepository ketQuaGoiYRepository;
     private final EmbeddingRepository embeddingRepository;
+    private final SkillCatalogRepository skillCatalogRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     public HoSoXacNhanService(HoSoUngVienRepository hoSoUngVienRepository,
@@ -64,6 +66,7 @@ public class HoSoXacNhanService {
                               CvRepository cvRepository,
                               KetQuaGoiYRepository ketQuaGoiYRepository,
                               EmbeddingRepository embeddingRepository,
+                              SkillCatalogRepository skillCatalogRepository,
                               ApplicationEventPublisher eventPublisher) {
         this.hoSoUngVienRepository = hoSoUngVienRepository;
         this.kyNangUngVienRepository = kyNangUngVienRepository;
@@ -72,6 +75,7 @@ public class HoSoXacNhanService {
         this.cvRepository = cvRepository;
         this.ketQuaGoiYRepository = ketQuaGoiYRepository;
         this.embeddingRepository = embeddingRepository;
+        this.skillCatalogRepository = skillCatalogRepository;
         this.eventPublisher = eventPublisher;
     }
 
@@ -114,12 +118,15 @@ public class HoSoXacNhanService {
 
         kyNangUngVienRepository.deleteByProfile(profileId);
         HoSoUngVien hoSoRef = hoSoUngVienRepository.getReferenceById(profileId);
+        SkillCatalogMatcher matcher = SkillCatalogMatcher.from(skillCatalogRepository.findActiveSkills());
         OffsetDateTime now = OffsetDateTime.now();
 
         List<KyNangUngVien> entities = daGap.values().stream().map(item -> {
+            String tenChuan = chuanHoaKhoangTrang(item.ten());
             KyNangUngVien entity = new KyNangUngVien();
             entity.setHoSo(hoSoRef);
-            entity.setSkillName(chuanHoaKhoangTrang(item.ten()));
+            entity.setSkillName(tenChuan);
+            entity.setCategoryId(matcher.resolveCategoryId(tenChuan));
             entity.setLevel(item.capDo() == null ? null : item.capDo().shortValue());
             entity.setSource(NguonKyNang.MANUAL);
             entity.setUpdatedAt(now);

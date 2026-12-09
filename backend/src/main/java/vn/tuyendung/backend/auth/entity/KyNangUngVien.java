@@ -33,6 +33,9 @@ public class KyNangUngVien {
     @Column(name = "skill_name", nullable = false, length = 100)
     private String skillName;
 
+    @Column(name = "category_id")
+    private Long categoryId;
+
     @Column(name = "level")
     private Short level;
 
@@ -65,6 +68,12 @@ public class KyNangUngVien {
     }
     public void setSkillName(String skillName) {
         this.skillName = skillName;
+    }
+    public Long getCategoryId() {
+        return categoryId;
+    }
+    public void setCategoryId(Long categoryId) {
+        this.categoryId = categoryId;
     }
     public Short getLevel() {
         return level;

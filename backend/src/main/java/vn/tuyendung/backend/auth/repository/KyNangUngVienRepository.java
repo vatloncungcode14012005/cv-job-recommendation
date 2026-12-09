@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import vn.tuyendung.backend.auth.entity.KyNangUngVien;
+import vn.tuyendung.backend.auth.entity.NguonKyNang;
 
 import java.util.List;
 
@@ -17,4 +18,8 @@ public interface KyNangUngVienRepository extends JpaRepository<KyNangUngVien, Lo
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from KyNangUngVien k where k.hoSo.profileId = :profileId")
     int deleteByProfile(@Param("profileId") Long profileId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("delete from KyNangUngVien k where k.hoSo.profileId = :profileId and k.source = :source")
+    int deleteByProfileAndSource(@Param("profileId") Long profileId, @Param("source") NguonKyNang source);
 }

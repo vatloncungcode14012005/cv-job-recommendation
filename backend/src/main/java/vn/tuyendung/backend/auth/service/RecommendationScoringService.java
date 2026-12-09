@@ -1,13 +1,10 @@
 package vn.tuyendung.backend.auth.service;
 
 import java.math.BigDecimal;
-import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -140,53 +137,22 @@ public class RecommendationScoringService {
         if (skills == null || skills.isEmpty()) {
             return List.of();
         }
-        List<SkillCatalogEntry> catalog = skillCatalogRepository.findActiveSkills();
-        Map<String, Long> aliasToId = new HashMap<>();
-        Map<Long, String> idToName = new HashMap<>();
-        for (SkillCatalogEntry entry : catalog) {
-            if (entry.categoryId() == null) {
-                continue;
-            }
-            idToName.put(entry.categoryId(), entry.name());
-            addAlias(aliasToId, entry.name(), entry.categoryId());
-            for (String alias : entry.aliases()) {
-                addAlias(aliasToId, alias, entry.categoryId());
-            }
-        }
+        SkillCatalogMatcher matcher = SkillCatalogMatcher.from(skillCatalogRepository.findActiveSkills());
 
         Map<String, AiRecommendationRequest.Skill> resolved = new LinkedHashMap<>();
         for (CandidateSkillData skill : skills) {
             Long categoryId = skill.categoryId();
             if (categoryId == null) {
-                categoryId = aliasToId.get(normalize(skill.name()));
+                categoryId = matcher.resolveCategoryId(skill.name());
             }
-            String name = categoryId == null
-                    ? skill.name()
-                    : idToName.getOrDefault(categoryId, skill.name());
+            String name = matcher.canonicalName(categoryId, skill.name());
             String key = categoryId == null ? "name:" + normalize(name).replace(" ", "") : "id:" + categoryId;
             resolved.putIfAbsent(key, new AiRecommendationRequest.Skill(categoryId, name));
         }
         return new ArrayList<>(resolved.values());
     }
 
-    private static void addAlias(Map<String, Long> aliasToId, String needle, Long categoryId) {
-        String key = normalize(needle);
-        if (!key.isBlank()) {
-            aliasToId.putIfAbsent(key, categoryId);
-        }
-    }
-
     static String normalize(String value) {
-        if (value == null) {
-            return "";
-        }
-        String decomposed = Normalizer.normalize(value, Normalizer.Form.NFD);
-        String withoutMarks = decomposed.replaceAll("\\p{M}+", "");
-        return withoutMarks
-                .replace('đ', 'd')
-                .replace('Đ', 'D')
-                .toLowerCase(Locale.ROOT)
-                .replaceAll("\\s+", " ")
-                .trim();
+        return SkillCatalogMatcher.normalize(value);
     }
 }

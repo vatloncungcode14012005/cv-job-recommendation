@@ -115,6 +115,21 @@ def test_skill_match_without_category_falls_back_to_normalized_name() -> None:
     assert scored["sim_skill"] == 1.0
 
 
+def test_skill_matches_by_name_when_only_job_has_category_id() -> None:
+    scored = score_job(
+        profile(skills=[skill(None, "Java")]),
+        job(skills=[skill(1, "Java", 3), skill(2, "Docker", 1)]),
+        0.40,
+        0.40,
+        0.20,
+        AS_OF,
+    )
+
+    assert scored["sim_skill"] == 0.75
+    assert scored["matched_skills"] == ["Java"]
+    assert scored["missing_skills"] == ["Docker"]
+
+
 def test_empty_job_skills_do_not_penalize() -> None:
     scored = score_job(profile(), job(skills=[]), 0.40, 0.40, 0.20, AS_OF)
 
@@ -249,3 +264,31 @@ def test_endpoint_requires_service_token_when_configured(monkeypatch: pytest.Mon
     assert missing.status_code == 401
     assert missing.json()["detail"]["code"] == "AI_UNAUTHORIZED"
     assert ok.status_code == 200
+
+
+def test_soft_factor_does_not_penalize_remote_job_for_location() -> None:
+    factor_by_work_type = soft_factor(
+        {"location": "Hà Nội", "work_type": "REMOTE"},
+        {"location": "Hồ Chí Minh", "work_type": "REMOTE"},
+    )
+    factor_by_location = soft_factor(
+        {"location": "Hà Nội"},
+        {"location": "Remote"},
+    )
+
+    assert factor_by_work_type == 1.0
+    assert factor_by_location == 1.0
+
+
+def test_soft_factor_penalizes_work_type_mismatch_and_clamps_floor() -> None:
+    mismatch = soft_factor(
+        {"location": "Hà Nội", "work_type": "REMOTE"},
+        {"location": "Hà Nội", "work_type": "FULLTIME"},
+    )
+    clamped = soft_factor(
+        {"location": "Hà Nội", "desired_salary_min": 30_000_000, "work_type": "REMOTE"},
+        {"location": "Đà Nẵng", "salary_max": 10_000_000, "work_type": "FULLTIME"},
+    )
+
+    assert mismatch == pytest.approx(0.95)
+    assert clamped == pytest.approx(0.85)

@@ -21,22 +21,25 @@ public class SmtpMailService implements MailService {
 
     private final JavaMailSender mailSender;
     private final String fromAddress;
+    private final String publicUrl;
 
     public SmtpMailService(JavaMailSender mailSender,
-                           @Value("${app.mail.from}") String fromAddress) {
+                           @Value("${app.mail.from}") String fromAddress,
+                           @Value("${app.public-url}") String publicUrl) {
         this.mailSender = mailSender;
         this.fromAddress = fromAddress;
+        this.publicUrl = publicUrl == null ? "" : publicUrl.replaceAll("/+$", "");
     }
 
     @Override
     public void sendVerificationEmail(String to, String rawToken) {
-        String link = "http://localhost/verify-email?token=" + rawToken;
+        String link = this.publicUrl + "/api/v1/auth/verify-email?token=" + rawToken;
         send(to, "Xác thực địa chỉ email", "Vui lòng xác thực email bằng liên kết: " + link);
     }
 
     @Override
     public void sendPasswordResetEmail(String to, String rawToken) {
-        String link = "http://localhost/reset-password?token=" + rawToken;
+        String link = this.publicUrl + "/reset-password?token=" + rawToken;
         send(to, "Đặt lại mật khẩu", "Vui lòng đặt lại mật khẩu bằng liên kết: " + link);
     }
 

@@ -69,6 +69,32 @@ public class PhanHoiRepository {
             ORDER BY job_id, created_at DESC, feedback_id DESC
             """;
 
+    /**
+     * Tính độ tương đồng cosine cao nhất của từng tin ứng viên đang xét với các tin ứng viên đã
+     * {@code SAVE} (chưa {@code UNSAVE}) hoặc {@code APPLY} trong cửa sổ thời gian (Phần 1–4 §1.1.6).
+     */
+    private static final String SELECT_SIMILARITY_TO_POSITIVE_JOBS = """
+            WITH positive_jobs AS (
+                SELECT job_id
+                FROM (
+                    SELECT DISTINCT ON (job_id) job_id, action
+                    FROM phan_hoi
+                    WHERE profile_id = ?
+                      AND created_at >= ?
+                      AND action IN ('SAVE', 'UNSAVE', 'APPLY')
+                    ORDER BY job_id, created_at DESC, feedback_id DESC
+                ) latest_intent
+                WHERE action IN ('SAVE', 'APPLY')
+            )
+            SELECT c.job_id,
+                   MAX(1 - (c.vector <=> p.vector)) AS max_similarity
+            FROM embedding c
+            JOIN positive_jobs pj ON pj.job_id <> c.job_id
+            JOIN embedding p ON p.job_id = pj.job_id
+            WHERE c.job_id IN (%s)
+            GROUP BY c.job_id
+            """;
+
     private final JdbcTemplate jdbcTemplate;
 
     public PhanHoiRepository(JdbcTemplate jdbcTemplate) {
@@ -146,8 +172,43 @@ public class PhanHoiRepository {
                 .collect(Collectors.toMap(LatestAction::jobId, LatestAction::action, (left, right) -> left));
     }
 
+    /**
+     * Độ tương đồng cosine tối đa của mỗi tin trong {@code jobIds} với các tin đã SAVE/APPLY
+     * gần đây của ứng viên. Trả map {@code job_id → max_similarity}; rỗng khi không có dữ liệu.
+     */
+    public Map<Long, Double> findMaxSimilarityToPositiveJobs(Long profileId,
+                                                             List<Long> jobIds,
+                                                             OffsetDateTime since) {
+        if (profileId == null || jobIds == null || jobIds.isEmpty() || since == null) {
+            return Map.of();
+        }
+        String placeholders = String.join(",", Collections.nCopies(jobIds.size(), "?"));
+        String sql = SELECT_SIMILARITY_TO_POSITIVE_JOBS.formatted(placeholders);
+
+        List<Object> params = new java.util.ArrayList<>();
+        params.add(profileId);
+        params.add(since);
+        params.addAll(jobIds);
+
+        return jdbcTemplate.query(
+                        sql,
+                        (resultSet, rowNum) -> {
+                            Number similarity = (Number) resultSet.getObject("max_similarity");
+                            return new JobSimilarity(
+                                    resultSet.getLong("job_id"),
+                                    similarity == null ? 0.0 : similarity.doubleValue());
+                        },
+                        params.toArray())
+                .stream()
+                .collect(Collectors.toMap(JobSimilarity::jobId, JobSimilarity::similarity, (left, right) -> left));
+    }
+
     /** Một hành động phản hồi gần nhất của ứng viên với một tin. */
     public record LatestAction(Long jobId, HanhDongPhanHoi action) {
+    }
+
+    /** Độ tương đồng tối đa giữa một tin ứng viên và tập tin đã SAVE/APPLY. */
+    public record JobSimilarity(Long jobId, double similarity) {
     }
 
     /** M35 — một tin đang lưu kèm công ty, ngành nghề và thời điểm lưu. */

@@ -20,6 +20,9 @@ public interface CvRepository extends JpaRepository<Cv, Long> {
 
     Optional<Cv> findByCvIdAndHoSoProfileIdAndDeletedAtIsNull(Long cvId, Long profileId);
 
+    @Query("select c from Cv c join fetch c.hoSo where c.cvId = :cvId")
+    Optional<Cv> findByIdWithProfile(@Param("cvId") Long cvId);
+
     /** Danh sách CV chưa xoá của hồ sơ, CV chính lên đầu rồi mới tới CV mới nhất. */
     @Query("""
             select c from Cv c

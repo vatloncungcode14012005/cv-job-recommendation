@@ -24,6 +24,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 
 import vn.tuyendung.backend.auth.entity.HanhDongPhanHoi;
+import vn.tuyendung.backend.auth.repository.PhanHoiRepository.JobSimilarity;
 import vn.tuyendung.backend.auth.repository.PhanHoiRepository.LatestAction;
 import vn.tuyendung.backend.auth.repository.PhanHoiRepository.SavedJobRow;
 
@@ -131,5 +132,30 @@ class PhanHoiRepositoryTest {
         assertThat(repository.findLatestActions(2L, List.of(),
                 OffsetDateTime.parse("2026-11-08T00:00:00+07:00"))).isEmpty();
         verifyNoInteractions(jdbcTemplate);
+    }
+
+    @Test
+    void findMaxSimilarityToPositiveJobsMapsSimilarityPerJob() {
+        ResultSet row = mock(ResultSet.class);
+        try {
+            when(row.getLong("job_id")).thenReturn(100L);
+            when(row.getObject("max_similarity")).thenReturn(0.84);
+        } catch (Exception exception) {
+            throw new IllegalStateException(exception);
+        }
+
+        when(jdbcTemplate.query(
+                argThat(sql -> sql.contains("WITH positive_jobs AS")
+                        && sql.contains("MAX(1 - (c.vector <=> p.vector))")),
+                any(RowMapper.class), any(Object[].class)))
+                .thenAnswer(invocation -> {
+                    RowMapper<JobSimilarity> mapper = invocation.getArgument(1);
+                    return List.of(mapper.mapRow(row, 0));
+                });
+
+        Map<Long, Double> result = repository.findMaxSimilarityToPositiveJobs(
+                2L, List.of(100L, 101L), OffsetDateTime.parse("2026-11-08T00:00:00+07:00"));
+
+        assertThat(result).containsEntry(100L, 0.84);
     }
 }

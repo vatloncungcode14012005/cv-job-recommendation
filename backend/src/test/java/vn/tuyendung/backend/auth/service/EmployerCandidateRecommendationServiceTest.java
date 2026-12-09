@@ -22,8 +22,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import vn.tuyendung.backend.auth.dto.AiJobRecommendationRequest;
 import vn.tuyendung.backend.auth.dto.AiJobRecommendationResponse;
+import vn.tuyendung.backend.auth.dto.AiRecommendationRequest;
 import vn.tuyendung.backend.auth.dto.RecommendedCandidateDetailResponse;
 import vn.tuyendung.backend.auth.dto.RecommendedCandidateResponse;
+import vn.tuyendung.backend.auth.dto.SkillCatalogEntry;
 import vn.tuyendung.backend.auth.entity.CongTy;
 import vn.tuyendung.backend.auth.entity.Cv;
 import vn.tuyendung.backend.auth.entity.HoSoUngVien;
@@ -53,6 +55,7 @@ import vn.tuyendung.backend.auth.repository.KyNangUngVienRepository;
 import vn.tuyendung.backend.auth.repository.RecommendationDataRepository;
 import vn.tuyendung.backend.auth.repository.RecommendationDataRepository.JobData;
 import vn.tuyendung.backend.auth.repository.RecommendationDataRepository.JobSkillData;
+import vn.tuyendung.backend.auth.repository.SkillCatalogRepository;
 import vn.tuyendung.backend.auth.repository.TaiKhoanRepository;
 import vn.tuyendung.backend.auth.repository.TinTuyenDungRepository;
 
@@ -83,6 +86,8 @@ class EmployerCandidateRecommendationServiceTest {
     private CvRepository cvRepository;
     @Mock
     private CvStorageService cvStorageService;
+    @Mock
+    private SkillCatalogRepository skillCatalogRepository;
 
     private EmployerCandidateRecommendationService service;
 
@@ -97,7 +102,7 @@ class EmployerCandidateRecommendationServiceTest {
                 candidateRecommendationRepository, recommendationDataRepository,
                 aiJobRecommendationClient, hoSoUngVienRepository, kyNangUngVienRepository,
                 kinhNghiemRepository, hocVanRepository, cvRepository, cvStorageService,
-                alpha, beta, gamma);
+                skillCatalogRepository, alpha, beta, gamma);
     }
 
     @Test
@@ -141,8 +146,39 @@ class EmployerCandidateRecommendationServiceTest {
         verify(aiJobRecommendationClient).recommend(captor.capture());
         AiJobRecommendationRequest sent = captor.getValue();
         assertThat(sent.job().jobId()).isEqualTo(5L);
+        assertThat(sent.job().workType()).isEqualTo("FULLTIME");
         assertThat(sent.profiles()).hasSize(2);
         assertThat(sent.profiles().get(0).simSemantic()).isEqualTo(0.9);
+    }
+
+    @Test
+    void resolvesCandidateSkillCategoryIdFromCatalogWhenMissing() {
+        stubEmployerAndJob(TrangThaiTin.APPROVED);
+        when(candidateRecommendationRepository.findJobVectorLiteral(5L)).thenReturn(Optional.of("[0.1,0.2]"));
+        when(candidateRecommendationRepository.findTopProfiles("[0.1,0.2]", 30))
+                .thenReturn(List.of(new ProfileCandidate(10L, 0.9)));
+        when(candidateRecommendationRepository.findProfiles(List.of(10L))).thenReturn(List.of(
+                new ProfileData(10L, "Nguyễn A", "Frontend", "Hà Nội", null, "FULLTIME")));
+        when(candidateRecommendationRepository.findSkills(List.of(10L))).thenReturn(List.of(
+                new ProfileSkill(10L, null, "JS")));
+        when(candidateRecommendationRepository.findExperiences(List.of(10L))).thenReturn(List.of());
+        when(recommendationDataRepository.findJobs(List.of(5L))).thenReturn(List.of(
+                new JobData(5L, null, "MID", "Hà Nội", null, "FULLTIME")));
+        when(recommendationDataRepository.findJobSkills(List.of(5L))).thenReturn(List.of(
+                new JobSkillData(5L, 12L, "JavaScript", 3)));
+        when(skillCatalogRepository.findActiveSkills()).thenReturn(List.of(
+                new SkillCatalogEntry(12L, "JavaScript", List.of("JS", "ES6"))));
+        when(aiJobRecommendationClient.recommend(any())).thenReturn(new AiJobRecommendationResponse(
+                alpha, beta, gamma,
+                List.of(item(10L, "85.0", List.of("JavaScript"), List.of()))));
+
+        service.list(1L, 5L, 10, true);
+
+        ArgumentCaptor<AiJobRecommendationRequest> captor =
+                ArgumentCaptor.forClass(AiJobRecommendationRequest.class);
+        verify(aiJobRecommendationClient).recommend(captor.capture());
+        List<AiRecommendationRequest.Skill> sentSkills = captor.getValue().profiles().get(0).skills();
+        assertThat(sentSkills).containsExactly(new AiRecommendationRequest.Skill(12L, "JavaScript"));
     }
 
     @Test

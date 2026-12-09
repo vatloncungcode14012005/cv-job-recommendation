@@ -29,7 +29,10 @@ GAMMA = 0.20
 
 SALARY_PENALTY = 0.08
 LOCATION_PENALTY = 0.07
+WORK_TYPE_PENALTY = 0.05
 MIN_SOFT_FACTOR = 0.85
+
+_REMOTE_LOCATIONS = {"remote", "tu xa", "lam viec tu xa", "work from home", "wfh"}
 
 # Số năm tối thiểu gợi ý theo cấp bậc, dùng khi tin không khai báo min_experience.
 LEVEL_MIN_YEARS: dict[str, float] = {
@@ -67,11 +70,9 @@ def _clamp(value: float, low: float, high: float) -> float:
     return max(low, min(high, value))
 
 
-def _skill_key(category_id: Any, name: Any) -> tuple[str, Any] | None:
-    if category_id is not None:
-        return ("id", int(category_id))
+def _skill_name_key(name: Any) -> str | None:
     normalized = normalize(str(name or "")).replace(" ", "")
-    return ("name", normalized) if normalized else None
+    return normalized or None
 
 
 def _job_skill_weight(skill: dict) -> int:
@@ -83,11 +84,15 @@ def _job_skill_weight(skill: dict) -> int:
 
 def _skill_score(candidate_skills: Iterable[dict], job_skills: Iterable[dict]) -> tuple[float, list[str], list[str]]:
     """Độ phủ kỹ năng có trọng số + tên kỹ năng khớp/thiếu của tin."""
-    candidate_keys = {
-        key
-        for skill in candidate_skills or []
-        if (key := _skill_key(skill.get("category_id"), skill.get("name"))) is not None
-    }
+    candidate_ids: set[int] = set()
+    candidate_names: set[str] = set()
+    for skill in candidate_skills or []:
+        cat_id = skill.get("category_id")
+        if cat_id is not None:
+            candidate_ids.add(int(cat_id))
+        name_key = _skill_name_key(skill.get("name"))
+        if name_key is not None:
+            candidate_names.add(name_key)
 
     total_weight = 0
     matched_weight = 0
@@ -99,8 +104,12 @@ def _skill_score(candidate_skills: Iterable[dict], job_skills: Iterable[dict]) -
         weight = _job_skill_weight(skill)
         total_weight += weight
         name = str(skill.get("name") or "").strip()
-        key = _skill_key(skill.get("category_id"), name)
-        if key is not None and key in candidate_keys:
+        cat_id = skill.get("category_id")
+        name_key = _skill_name_key(name)
+        is_matched = (cat_id is not None and int(cat_id) in candidate_ids) or (
+            name_key is not None and name_key in candidate_names
+        )
+        if is_matched:
             matched_weight += weight
             if name and normalize(name) not in seen:
                 seen.add(normalize(name))
@@ -164,6 +173,13 @@ def match_experience(experiences: Iterable[dict], min_experience: Any, job_level
     return _clamp(actual / required, 0.0, 1.0)
 
 
+def _is_remote_job(job: dict) -> bool:
+    work_type = str(job.get("work_type") or "").strip().upper()
+    if work_type == "REMOTE":
+        return True
+    return normalize(str(job.get("location") or "")) in _REMOTE_LOCATIONS
+
+
 def _location_matches(left: Any, right: Any) -> bool:
     a = normalize(str(left or ""))
     b = normalize(str(right or ""))
@@ -173,7 +189,7 @@ def _location_matches(left: Any, right: Any) -> bool:
 
 
 def soft_factor(profile: dict, job: dict) -> float:
-    """Hệ số hiệu chỉnh mềm theo lương/địa điểm, luôn nằm trong [0.85, 1.0]."""
+    """Hệ số hiệu chỉnh mềm theo lương/địa điểm/hình thức làm việc, luôn nằm trong [0.85, 1.0]."""
     factor = 1.0
 
     desired_salary_min = _as_float(profile.get("desired_salary_min"))
@@ -182,8 +198,13 @@ def soft_factor(profile: dict, job: dict) -> float:
         if job_salary_max < desired_salary_min:
             factor -= SALARY_PENALTY
 
-    if not _location_matches(profile.get("location"), job.get("location")):
+    if not _is_remote_job(job) and not _location_matches(profile.get("location"), job.get("location")):
         factor -= LOCATION_PENALTY
+
+    profile_work_type = str(profile.get("work_type") or "").strip().upper()
+    job_work_type = str(job.get("work_type") or "").strip().upper()
+    if profile_work_type and job_work_type and profile_work_type != job_work_type:
+        factor -= WORK_TYPE_PENALTY
 
     return _clamp(factor, MIN_SOFT_FACTOR, 1.0)
 

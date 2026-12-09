@@ -80,6 +80,29 @@ def test_scores_and_orders_candidates_by_score() -> None:
     assert items[1]["missing_skills"] == ["Java"]
 
 
+def test_matches_candidate_skill_without_category_id_against_job_skill_with_id() -> None:
+    body = payload(
+        [
+            profile(
+                profile_id=10,
+                sim_semantic=0.8,
+                location="Hà Nội",
+                skills=[{"category_id": None, "name": "Java"}],
+                experiences=[{"start_date": "2018-01-01", "end_date": "2023-01-01"}],
+            )
+        ]
+    )
+
+    response = client.post(PATH, json=body)
+
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert items[0]["sim_skill"] == 1.0
+    assert items[0]["matched_skills"] == ["Java"]
+    assert items[0]["missing_skills"] == []
+    assert items[0]["score"] == 92.0
+
+
 def test_returns_empty_items_when_no_profiles() -> None:
     response = client.post(PATH, json=payload([]))
 
@@ -103,3 +126,37 @@ def test_endpoint_requires_service_token_when_configured(monkeypatch: pytest.Mon
     assert missing.status_code == 401
     assert missing.json()["detail"]["code"] == "AI_UNAUTHORIZED"
     assert ok.status_code == 200
+
+
+def test_remote_job_does_not_penalize_candidate_location_and_checks_work_type() -> None:
+    body = {
+        "job": job(location="Hồ Chí Minh", work_type="REMOTE"),
+        "profiles": [
+            profile(
+                profile_id=10,
+                sim_semantic=0.8,
+                location="Hà Nội",
+                work_type="REMOTE",
+                skills=[{"category_id": 1, "name": "Java"}],
+                experiences=[{"start_date": "2018-01-01", "end_date": "2023-01-01"}],
+            ),
+            profile(
+                profile_id=11,
+                sim_semantic=0.8,
+                location="Hà Nội",
+                work_type="FULLTIME",
+                skills=[{"category_id": 1, "name": "Java"}],
+                experiences=[{"start_date": "2018-01-01", "end_date": "2023-01-01"}],
+            ),
+        ],
+        "as_of": AS_OF.isoformat(),
+    }
+
+    response = client.post(PATH, json=body)
+
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert items[0]["profile_id"] == 10
+    assert items[0]["soft_factor"] == 1.0
+    assert items[1]["profile_id"] == 11
+    assert items[1]["soft_factor"] == 0.95

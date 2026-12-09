@@ -29,6 +29,7 @@ public record AiJobRecommendationRequest(
             BigDecimal salaryMax,
             BigDecimal minExperience,
             String jobLevel,
+            String workType,
             List<AiRecommendationRequest.JobSkill> skills
     ) {
     }
