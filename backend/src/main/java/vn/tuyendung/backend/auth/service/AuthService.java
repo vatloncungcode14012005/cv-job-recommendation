@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.tuyendung.backend.common.dto.MessageResponse;
 import vn.tuyendung.backend.auth.dto.RegisterRequest;
 import vn.tuyendung.backend.auth.dto.RegisterResponse;
 import vn.tuyendung.backend.auth.dto.VerifyEmailResponse;
@@ -19,6 +20,7 @@ import vn.tuyendung.backend.auth.repository.TaiKhoanRepository;
 
 import java.time.OffsetDateTime;
 import java.util.Locale;
+import vn.tuyendung.backend.common.service.MailService;
 
 @Service
 public class AuthService {
@@ -158,6 +160,28 @@ public class AuthService {
                 saved.getStatus(),
                 "Đăng ký thành công. Vui lòng kiểm tra email để xác thực."
         );
+    }
+
+    @Transactional
+    public MessageResponse resendVerification(String rawEmail) {
+        if (rawEmail != null && !rawEmail.isBlank()) {
+            String email = rawEmail.trim().toLowerCase(Locale.ROOT);
+            taiKhoanRepository.findByEmailIgnoreCase(email).ifPresent(account -> {
+                if (account.getStatus() == TrangThaiTaiKhoan.UNVERIFIED) {
+                    String rawToken = tokenService.generateRawToken();
+                    OffsetDateTime now = OffsetDateTime.now();
+                    account.setVerifyToken(tokenService.sha256Hex(rawToken));
+                    account.setVerifyExpiresAt(now.plusHours(verifyTokenTtlHours));
+                    taiKhoanRepository.save(account);
+                    try {
+                        mailService.sendVerificationEmail(account.getEmail(), rawToken);
+                    } catch (RuntimeException exception) {
+                        log.error("Không gửi lại được email xác thực cho {}", account.getEmail(), exception);
+                    }
+                }
+            });
+        }
+        return new MessageResponse("Nếu email tồn tại và chưa xác thực, hệ thống đã gửi lại liên kết xác thực.");
     }
 
     private AuthException invalidVerifyToken() {

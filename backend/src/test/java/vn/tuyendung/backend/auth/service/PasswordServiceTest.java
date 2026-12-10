@@ -29,6 +29,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import vn.tuyendung.backend.common.service.MailService;
 
 @ExtendWith(MockitoExtension.class)
 class PasswordServiceTest {

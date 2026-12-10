@@ -9,7 +9,10 @@ if (-not (Test-Path -LiteralPath $envPath)) {
 Get-Content -LiteralPath $envPath | ForEach-Object {
     if ($_ -match '^\s*#' -or $_ -notmatch '=') { return }
     $key, $value = $_ -split '=', 2
-    [Environment]::SetEnvironmentVariable($key.Trim(), $value.Trim(), 'Process')
+    $name = $key.Trim()
+    if ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($name, 'Process'))) {
+        [Environment]::SetEnvironmentVariable($name, $value.Trim(), 'Process')
+    }
 }
 
 Write-Host "Dang chay backend voi DB_URL=$env:DB_URL ..."

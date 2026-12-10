@@ -20,6 +20,7 @@ import vn.tuyendung.backend.auth.entity.TrangThaiTaiKhoan;
 import vn.tuyendung.backend.auth.repository.TaiKhoanRepository;
 import vn.tuyendung.backend.auth.service.JwtService;
 import vn.tuyendung.backend.common.error.ApiError;
+import vn.tuyendung.backend.common.error.TraceIdFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -103,9 +104,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         objectMapper.writeValue(
                 response.getOutputStream(),
-                new ApiError(
+                ApiError.of(
                         "AUTH_ACCOUNT_LOCKED",
-                        "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên."
+                        "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.",
+                        TraceIdFilter.currentOrCreateTraceId()
                 )
         );
     }

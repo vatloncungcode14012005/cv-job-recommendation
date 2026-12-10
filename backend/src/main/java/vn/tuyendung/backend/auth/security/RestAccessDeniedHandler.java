@@ -10,6 +10,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 import vn.tuyendung.backend.common.error.ApiError;
+import vn.tuyendung.backend.common.error.TraceIdFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -34,7 +35,8 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         objectMapper.writeValue(
                 response.getOutputStream(),
-                new ApiError("AUTH_FORBIDDEN", "Bạn không có quyền thực hiện thao tác này.")
+                ApiError.of("AUTH_FORBIDDEN", "Bạn không có quyền thực hiện thao tác này.",
+                        TraceIdFilter.currentOrCreateTraceId())
         );
     }
 }

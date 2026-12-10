@@ -26,6 +26,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import vn.tuyendung.backend.common.service.MailService;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -221,6 +222,36 @@ class AuthServiceTest {
 
         assertThat(exception.getCode()).isEqualTo("AUTH_EMAIL_ALREADY_EXISTS");
         verify(taiKhoanRepository, never()).saveAndFlush(any(TaiKhoan.class));
+        verifyNoInteractions(tokenService, mailService);
+    }
+
+    @Test
+    void resendVerificationIssuesFreshTokenWhenUnverified() {
+        TaiKhoan unverified = account(TrangThaiTaiKhoan.UNVERIFIED);
+        when(taiKhoanRepository.findByEmailIgnoreCase("candidate@example.com"))
+                .thenReturn(Optional.of(unverified));
+        when(tokenService.generateRawToken()).thenReturn("fresh-raw");
+        when(tokenService.sha256Hex("fresh-raw")).thenReturn("fresh-hash");
+
+        var response = authService.resendVerification(" Candidate@Example.com ");
+
+        assertThat(response.message()).contains("gửi lại");
+        assertThat(unverified.getVerifyToken()).isEqualTo("fresh-hash");
+        assertThat(unverified.getVerifyExpiresAt()).isAfter(OffsetDateTime.now().plusHours(23));
+        verify(taiKhoanRepository).save(unverified);
+        verify(mailService).sendVerificationEmail("candidate@example.com", "fresh-raw");
+    }
+
+    @Test
+    void resendVerificationDoesNotSendEmailWhenAlreadyActive() {
+        TaiKhoan active = account(TrangThaiTaiKhoan.ACTIVE);
+        when(taiKhoanRepository.findByEmailIgnoreCase("candidate@example.com"))
+                .thenReturn(Optional.of(active));
+
+        var response = authService.resendVerification("candidate@example.com");
+
+        assertThat(response.message()).contains("gửi lại");
+        verify(taiKhoanRepository, never()).save(any(TaiKhoan.class));
         verifyNoInteractions(tokenService, mailService);
     }
 

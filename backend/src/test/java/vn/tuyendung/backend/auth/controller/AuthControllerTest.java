@@ -12,7 +12,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import vn.tuyendung.backend.auth.dto.CurrentUserResponse;
 import vn.tuyendung.backend.auth.dto.LoginRequest;
-import vn.tuyendung.backend.auth.dto.MessageResponse;
+import vn.tuyendung.backend.common.dto.MessageResponse;
 import vn.tuyendung.backend.auth.dto.LogoutResponse;
 import vn.tuyendung.backend.auth.dto.RefreshTokenRequest;
 import vn.tuyendung.backend.auth.dto.RegisterRequest;
@@ -104,7 +104,8 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("AUTH_VALIDATION_ERROR"));
+                .andExpect(jsonPath("$.error.code").value("AUTH_VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.traceId").isNotEmpty());
     }
 
     @Test
@@ -121,7 +122,8 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("AUTH_VALIDATION_ERROR"));
+                .andExpect(jsonPath("$.error.code").value("AUTH_VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.error.details").isArray());
     }
 
     @Test
@@ -144,7 +146,7 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("AUTH_EMAIL_ALREADY_EXISTS"));
+                .andExpect(jsonPath("$.error.code").value("AUTH_EMAIL_ALREADY_EXISTS"));
     }
 
     @Test
@@ -166,7 +168,36 @@ class AuthControllerTest {
     void verifyEmailRejectsMissingToken() throws Exception {
         mockMvc.perform(get("/api/v1/auth/verify-email"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("AUTH_INVALID_REQUEST"));
+                .andExpect(jsonPath("$.error.code").value("AUTH_INVALID_REQUEST"));
+    }
+
+    @Test
+    void verifyEmailPostReturnsActiveAccount() throws Exception {
+        when(authService.verifyEmail("raw-token")).thenReturn(new VerifyEmailResponse(
+                10L,
+                "candidate@example.com",
+                TrangThaiTaiKhoan.ACTIVE,
+                "Xác thực email thành công."
+        ));
+
+        mockMvc.perform(post("/api/v1/auth/verify-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"raw-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.accountId").value(10));
+    }
+
+    @Test
+    void resendVerificationReturnsOk() throws Exception {
+        when(authService.resendVerification("candidate@example.com"))
+                .thenReturn(new MessageResponse("Đã gửi lại email xác thực. Vui lòng kiểm tra hộp thư của bạn."));
+
+        mockMvc.perform(post("/api/v1/auth/resend-verification")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"candidate@example.com\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Đã gửi lại email xác thực. Vui lòng kiểm tra hộp thư của bạn."));
     }
 
     @Test
@@ -205,7 +236,7 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("AUTH_INVALID_CREDENTIALS"));
+                .andExpect(jsonPath("$.error.code").value("AUTH_INVALID_CREDENTIALS"));
     }
 
     @Test
@@ -294,7 +325,7 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("AUTH_VALIDATION_ERROR"));
+                .andExpect(jsonPath("$.error.code").value("AUTH_VALIDATION_ERROR"));
     }
 
     @Test
@@ -329,7 +360,7 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("AUTH_VALIDATION_ERROR"));
+                .andExpect(jsonPath("$.error.code").value("AUTH_VALIDATION_ERROR"));
     }
 
     @Test
@@ -343,7 +374,7 @@ class AuthControllerTest {
                 "Đổi mật khẩu thành công. Vui lòng đăng nhập lại trên các thiết bị khác."
         ));
 
-        mockMvc.perform(put("/api/v1/auth/change-password")
+        mockMvc.perform(put("/api/v1/auth/password")
                         .with(authentication(new UsernamePasswordAuthenticationToken(
                                 principal,
                                 null,
@@ -365,7 +396,7 @@ class AuthControllerTest {
 
     @Test
     void changePasswordRejectsShortNewPassword() throws Exception {
-        mockMvc.perform(put("/api/v1/auth/change-password")
+        mockMvc.perform(put("/api/v1/auth/password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -375,7 +406,20 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("AUTH_VALIDATION_ERROR"));
+                .andExpect(jsonPath("$.error.code").value("AUTH_VALIDATION_ERROR"));
+    }
+
+    @Test
+    void unhandledExceptionReturns500WithTraceId() throws Exception {
+        when(authService.resendVerification("boom@example.com"))
+                .thenThrow(new RuntimeException("unexpected"));
+
+        mockMvc.perform(post("/api/v1/auth/resend-verification")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"boom@example.com\"}"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.error.code").value("INTERNAL_SERVER_ERROR"))
+                .andExpect(jsonPath("$.traceId").isNotEmpty());
     }
 
     private TokenResponse tokenResponse() {

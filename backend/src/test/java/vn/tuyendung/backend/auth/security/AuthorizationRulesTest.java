@@ -69,7 +69,7 @@ class AuthorizationRulesTest {
 
         mockMvc.perform(get("/api/v1/admin/users").header("Authorization", "Bearer token"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"));
+                .andExpect(jsonPath("$.error.code").value("AUTH_FORBIDDEN"));
     }
 
     @Test
@@ -78,7 +78,7 @@ class AuthorizationRulesTest {
 
         mockMvc.perform(get("/api/v1/candidates/me").header("Authorization", "Bearer token"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"));
+                .andExpect(jsonPath("$.error.code").value("AUTH_FORBIDDEN"));
     }
 
     @Test
@@ -87,7 +87,7 @@ class AuthorizationRulesTest {
 
         mockMvc.perform(get("/api/v1/employers/me/company").header("Authorization", "Bearer token"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("AUTH_FORBIDDEN"));
+                .andExpect(jsonPath("$.error.code").value("AUTH_FORBIDDEN"));
     }
 
     @Test
@@ -108,14 +108,14 @@ class AuthorizationRulesTest {
 
         mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer token"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("AUTH_ACCOUNT_LOCKED"));
+                .andExpect(jsonPath("$.error.code").value("AUTH_ACCOUNT_LOCKED"));
     }
 
     @Test
     void missingTokenGets401() throws Exception {
         mockMvc.perform(get("/api/v1/auth/me"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("AUTH_UNAUTHORIZED"));
+                .andExpect(jsonPath("$.error.code").value("AUTH_UNAUTHORIZED"));
     }
 
     @Test

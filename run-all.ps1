@@ -67,7 +67,7 @@ function Wait-Http {
     $deadline = (Get-Date).AddSeconds($TimeoutSec)
     while ((Get-Date) -lt $deadline) {
         try {
-            $response = Invoke-WebRequest -UseBasicParsing -Uri $Url -TimeoutSec 3
+            $response = Invoke-WebRequest -UseBasicParsing -Uri $Url -TimeoutSec 10
             if ($response.StatusCode -ge 200 -and $response.StatusCode -lt 400) {
                 return
             }
@@ -154,7 +154,10 @@ Get-Content -LiteralPath $envFile | ForEach-Object {
         return
     }
     $key, $value = $_ -split '=', 2
-    [Environment]::SetEnvironmentVariable($key.Trim(), $value.Trim(), 'Process')
+    $name = $key.Trim()
+    if ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($name, 'Process'))) {
+        [Environment]::SetEnvironmentVariable($name, $value.Trim(), 'Process')
+    }
 }
 
 # ---------------------------------------------------------------------------

@@ -17,12 +17,14 @@ import vn.tuyendung.backend.auth.dto.ForgotPasswordRequest;
 import vn.tuyendung.backend.auth.dto.LoginRequest;
 import vn.tuyendung.backend.auth.dto.LogoutRequest;
 import vn.tuyendung.backend.auth.dto.LogoutResponse;
-import vn.tuyendung.backend.auth.dto.MessageResponse;
+import vn.tuyendung.backend.common.dto.MessageResponse;
 import vn.tuyendung.backend.auth.dto.RefreshTokenRequest;
 import vn.tuyendung.backend.auth.dto.RegisterRequest;
 import vn.tuyendung.backend.auth.dto.RegisterResponse;
+import vn.tuyendung.backend.auth.dto.ResendVerificationRequest;
 import vn.tuyendung.backend.auth.dto.ResetPasswordRequest;
 import vn.tuyendung.backend.auth.dto.TokenResponse;
+import vn.tuyendung.backend.auth.dto.VerifyEmailRequest;
 import vn.tuyendung.backend.auth.dto.VerifyEmailResponse;
 import vn.tuyendung.backend.auth.security.AuthenticatedUser;
 import vn.tuyendung.backend.auth.service.AuthService;
@@ -58,6 +60,16 @@ public class AuthController {
         return authService.verifyEmail(token);
     }
 
+    @PostMapping("/verify-email")
+    public VerifyEmailResponse verifyEmailPost(@Valid @RequestBody VerifyEmailRequest request) {
+        return authService.verifyEmail(request.token());
+    }
+
+    @PostMapping("/resend-verification")
+    public MessageResponse resendVerification(@Valid @RequestBody ResendVerificationRequest request) {
+        return authService.resendVerification(request.email());
+    }
+
     @PostMapping("/login")
     public TokenResponse login(@Valid @RequestBody LoginRequest request) {
         return sessionService.login(request);
@@ -88,7 +100,7 @@ public class AuthController {
         return passwordService.resetPassword(request);
     }
 
-    @PutMapping("/change-password")
+    @PutMapping("/password")
     public MessageResponse changePassword(
             @AuthenticationPrincipal AuthenticatedUser principal,
             @Valid @RequestBody ChangePasswordRequest request

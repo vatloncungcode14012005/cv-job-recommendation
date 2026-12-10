@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.tuyendung.backend.auth.dto.ChangePasswordRequest;
 import vn.tuyendung.backend.auth.dto.ForgotPasswordRequest;
-import vn.tuyendung.backend.auth.dto.MessageResponse;
+import vn.tuyendung.backend.common.dto.MessageResponse;
 import vn.tuyendung.backend.auth.dto.ResetPasswordRequest;
 import vn.tuyendung.backend.auth.entity.TaiKhoan;
 import vn.tuyendung.backend.auth.entity.TrangThaiTaiKhoan;
@@ -20,6 +20,7 @@ import vn.tuyendung.backend.auth.security.AuthenticatedUser;
 
 import java.time.OffsetDateTime;
 import java.util.Locale;
+import vn.tuyendung.backend.common.service.MailService;
 
 @Service
 public class PasswordService {

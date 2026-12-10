@@ -10,6 +10,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 import vn.tuyendung.backend.common.error.ApiError;
+import vn.tuyendung.backend.common.error.TraceIdFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -34,7 +35,8 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         objectMapper.writeValue(
                 response.getOutputStream(),
-                new ApiError("AUTH_UNAUTHORIZED", "Vui lòng đăng nhập để tiếp tục.")
+                ApiError.of("AUTH_UNAUTHORIZED", "Vui lòng đăng nhập để tiếp tục.",
+                        TraceIdFilter.currentOrCreateTraceId())
         );
     }
 }
