@@ -40,3 +40,6 @@ ai-service/data/
 # Hệ điều hành
 Thumbs.db
 .DS_Store
+
+# Du lieu CV mau cho seed-cv-27, khong dua len GitHub
+db/data/

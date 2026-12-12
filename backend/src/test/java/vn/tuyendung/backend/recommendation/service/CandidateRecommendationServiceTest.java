@@ -114,7 +114,7 @@ class CandidateRecommendationServiceTest {
         when(recommendationScoringService.scoreTopCandidates(2L)).thenReturn(List.of(
                 item(7L, "92.4", List.of("Java"), List.of("Docker")),
                 item(8L, "50.0", List.of("Spring"), List.of("Kafka")),
-                item(9L, "49.9", List.of("React"), List.of("AWS"))));
+                item(9L, "39.9", List.of("React"), List.of("AWS"))));
         when(recommendationDataRepository.findJobSummaries(List.of(7L, 8L))).thenReturn(List.of(
                 summary(7L, "Backend Developer", "ACME"),
                 summary(8L, "Java Developer", "Beta")));
@@ -239,13 +239,13 @@ class CandidateRecommendationServiceTest {
     }
 
     @Test
-    void returnsNoMatchWhenRerankerPushesAllItemsBelow50Threshold() {
+    void returnsNoMatchWhenRerankerPushesAllItemsBelow40Threshold() {
         when(hoSoUngVienRepository.findByTaiKhoanAccountId(1L))
                 .thenReturn(Optional.of(profile(TrangThaiHoSo.CONFIRMED)));
         when(recommendationScoringService.scoreTopCandidates(2L))
                 .thenReturn(List.of(item(7L, "55", List.of(), List.of("Docker"))));
         when(behaviorReranker.rerank(eq(2L), anyList()))
-                .thenReturn(List.of(item(7L, "45", List.of(), List.of("Docker"))));
+                .thenReturn(List.of(item(7L, "35", List.of(), List.of("Docker"))));
         when(recommendationDataRepository.findLatestOpenJobs(5)).thenReturn(List.of());
 
         RecommendationResponse response = service.getRecommendations(1L, 10, true);
@@ -267,7 +267,7 @@ class CandidateRecommendationServiceTest {
         when(behaviorReranker.rerank(2L, rawScored)).thenReturn(List.of(
                 item(3L, "60", List.of(), List.of()),
                 item(2L, "51", List.of(), List.of()),
-                item(1L, "45", List.of(), List.of())));
+                item(1L, "39", List.of(), List.of())));
         when(recommendationDataRepository.findJobSummaries(List.of(3L, 2L))).thenReturn(List.of(
                 summary(3L, "Job 3", "ACME"),
                 summary(2L, "Job 2", "Beta")));
@@ -284,7 +284,7 @@ class CandidateRecommendationServiceTest {
         when(hoSoUngVienRepository.findByTaiKhoanAccountId(1L))
                 .thenReturn(Optional.of(profile(TrangThaiHoSo.CONFIRMED)));
         when(recommendationScoringService.scoreTopCandidates(2L)).thenReturn(List.of(
-                item(7L, "40", List.of(), List.of("Docker", "Kafka")),
+                item(7L, "39", List.of(), List.of("Docker", "Kafka")),
                 item(8L, "30", List.of(), List.of("docker", "AWS"))));
         when(recommendationDataRepository.findLatestOpenJobs(5))
                 .thenReturn(List.of(fallbackJob(10L, "Tin mới")));

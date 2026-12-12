@@ -68,7 +68,7 @@ public class RecommendationScoringService {
 
     /**
      * Chấm điểm Top-30 tin gần hồ sơ nhất. Trả danh sách đã sắp giảm dần theo điểm từ ai-service;
-     * cắt Top-10, lọc ngưỡng 50% và nhánh dự phòng thuộc M16.
+     * cắt Top-10, lọc ngưỡng 40% và nhánh dự phòng thuộc M16.
      */
     public List<AiRecommendationResponse.Item> scoreTopCandidates(Long profileId) {
         if (profileId == null) {

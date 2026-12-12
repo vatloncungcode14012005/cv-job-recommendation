@@ -110,9 +110,9 @@ public class EmployerCandidateRecommendationService {
             CvRepository cvRepository,
             CvStorageService cvStorageService,
             SkillCatalogRepository skillCatalogRepository,
-            @Value("${app.recommendation.alpha:0.40}") BigDecimal alpha,
+            @Value("${app.recommendation.alpha:0.60}") BigDecimal alpha,
             @Value("${app.recommendation.beta:0.40}") BigDecimal beta,
-            @Value("${app.recommendation.gamma:0.20}") BigDecimal gamma) {
+            @Value("${app.recommendation.gamma:0.00}") BigDecimal gamma) {
         this.taiKhoanRepository = taiKhoanRepository;
         this.congTyRepository = congTyRepository;
         this.tinTuyenDungRepository = tinTuyenDungRepository;

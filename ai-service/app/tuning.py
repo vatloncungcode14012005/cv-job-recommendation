@@ -177,7 +177,7 @@ def summarize(results: Sequence[WeightScore], top_n: int = 10) -> str:
 def compare_with_default(
     dataset: dict[str, Any],
     best: WeightScore,
-    default: tuple[float, float, float] = (0.40, 0.40, 0.20),
+    default: tuple[float, float, float] = (0.60, 0.40, 0.00),
     k: int | None = None,
 ) -> dict[str, Any]:
     """So sánh bộ tốt nhất với trọng số mặc định hiện hành."""

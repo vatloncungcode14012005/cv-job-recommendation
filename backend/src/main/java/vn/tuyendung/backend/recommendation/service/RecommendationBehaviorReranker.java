@@ -23,7 +23,7 @@ import vn.tuyendung.backend.candidate.repository.PhanHoiRepository;
  * - Không loại tin đã {@code UNSAVE} khỏi danh sách gợi ý.
  *
  * Điểm luôn giữ trong 0–100 và thứ tự sau điều chỉnh giảm dần (hoà thì {@code job_id} tăng dần).
- * Re-ranking chạy trước khi lọc ngưỡng BR-09 (≥ 50%) và cắt Top-10 để không lọt tin dưới ngưỡng.
+ * Re-ranking chạy trước khi lọc ngưỡng BR-09 (≥ 40%) và cắt Top-10 để không lọt tin dưới ngưỡng.
  */
 @Service
 public class RecommendationBehaviorReranker {

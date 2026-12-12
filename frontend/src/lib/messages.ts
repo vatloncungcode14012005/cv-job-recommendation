@@ -16,9 +16,9 @@ export const UI_MESSAGES = {
 
 export function formatMsg07(suggestedSkills: string[]): string {
   if (suggestedSkills.length === 0) {
-    return 'Chưa có tin đạt 50% phù hợp.';
+    return 'Chưa có tin đạt 40% phù hợp.';
   }
-  return `Chưa có tin đạt 50% phù hợp. Gợi ý bổ sung kỹ năng: ${suggestedSkills.join(', ')}.`;
+  return `Chưa có tin đạt 40% phù hợp. Gợi ý bổ sung kỹ năng: ${suggestedSkills.join(', ')}.`;
 }
 
 export function formatMsg11(reason: string): string {

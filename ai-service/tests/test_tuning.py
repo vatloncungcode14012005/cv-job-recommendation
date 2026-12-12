@@ -67,7 +67,7 @@ def test_tune_weights_returns_valid_best_and_matches_or_beats_default() -> None:
 
     results = tune_weights(dataset, step=0.1)
     best = results[0]
-    baseline = evaluate_weights(dataset, 0.4, 0.4, 0.2)
+    baseline = evaluate_weights(dataset, 0.6, 0.4, 0.0)
 
     assert abs(best.alpha + best.beta + best.gamma - 1.0) < 1e-9
     assert best.ndcg_at_k >= baseline["ndcg_at_k"] - 1e-9
@@ -80,7 +80,7 @@ def test_compare_with_default_reports_gains() -> None:
 
     comparison = compare_with_default(dataset, best)
 
-    assert comparison["baseline"]["alpha"] == 0.4
+    assert comparison["baseline"]["alpha"] == 0.6
     assert comparison["best"]["alpha"] == best.alpha
     assert comparison["ndcg_gain"] >= -1e-9
 

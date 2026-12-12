@@ -7,7 +7,7 @@
 
 ## 1. Tổng quan sản phẩm
 
-Hệ thống kết nối **Ứng viên** và **Nhà tuyển dụng**, ứng dụng xử lý ngôn ngữ tự nhiên (NLP) và tìm kiếm vector để đọc CV (PDF/DOCX), trích xuất có cấu trúc kỹ năng/kinh nghiệm/học vấn, sau đó gợi ý **Top-10 việc làm phù hợp nhất** (ngưỡng BR-09 ≥ 50%) kèm điểm tương thích và danh sách kỹ năng khớp/thiếu minh bạch.
+Hệ thống kết nối **Ứng viên** và **Nhà tuyển dụng**, ứng dụng xử lý ngôn ngữ tự nhiên (NLP) và tìm kiếm vector để đọc CV (PDF/DOCX), trích xuất có cấu trúc kỹ năng/kinh nghiệm/học vấn, sau đó gợi ý **Top-10 việc làm phù hợp nhất** (ngưỡng BR-09 ≥ 40%) kèm điểm tương thích và danh sách kỹ năng khớp/thiếu minh bạch.
 
 ## 2. Phạm vi sản phẩm
 
@@ -93,14 +93,15 @@ Toàn bộ mã nguồn Backend dưới `vn.tuyendung.backend` được tổ ch�
 
 ### 9.3 Gợi ý việc làm & Re-ranking hành vi (M14–M17, M32–M33)
 
-- Truy vấn pgvector Top-30 bằng khoảng cách cosine `<=>` (lọc cứng tin `APPROVED`, còn hạn, chưa ứng tuyển), gửi sang `ai-service` chấm điểm lai $(\alpha=0.40, \beta=0.40, \gamma=0.20)$ kèm hiệu chỉnh lương/địa điểm (không phạt địa điểm với tin `REMOTE`).
-- `RecommendationBehaviorReranker` chạy trước khi cắt Top-10 và lọc ngưỡng BR-09 ≥ 50%: hạ `-10` điểm cho tin `SKIP`, cộng nhẹ `+2..+3` điểm cho tin có độ tương đồng vector cao với tin đã `SAVE`/`APPLY`, không xóa tin `UNSAVE`.
+- Truy vấn pgvector Top-30 bằng khoảng cách cosine `<=>` (lọc cứng tin `APPROVED`, còn hạn, chưa ứng tuyển), gửi sang `ai-service` chấm điểm lai $(\alpha=0.60, \beta=0.40, \gamma=0.00)$ kèm hiệu chỉnh lương/địa điểm (không phạt địa điểm với tin `REMOTE`). Trọng số chốt ngày 2026-12-12 từ thực nghiệm NFR-03 trên 27 CV + 80 tin thật (P@10 0.9148, NDCG@10 0.8621) — xem `docs/03-san-pham/danh-gia-ai-thuc-nghiem.md`.
+- `RecommendationBehaviorReranker` chạy trước khi cắt Top-10 và lọc ngưỡng BR-09 ≥ 40%: hạ `-10` điểm cho tin `SKIP`, cộng nhẹ `+2..+3` điểm cho tin có độ tương đồng vector cao với tin đã `SAVE`/`APPLY`, không xóa tin `UNSAVE`.
 - Cache `ket_qua_goi_y` (TTL 30 phút) tự vô hiệu hóa khi hồ sơ/CV đổi, tin đóng hoặc có tin mới duyệt + phân tích xong.
 
 ### 9.4 Tác vụ định kỳ (`@Scheduled`)
 
 - `AutoCloseJobService` (mặc định mỗi giờ): đóng tin `APPROVED` quá hạn sang `CLOSED` và vô hiệu hóa cache gợi ý liên quan.
 - `CvFilePurgeService` (mặc định 02:30 hằng ngày): dọn tệp CV vật lý đã xóa mềm quá 30 ngày, ghi `file_purged_at` và trả cờ `fileAvailable=false` (`MSG-13`).
+- `JobAnalysisRetryScheduler` (mặc định mỗi 5 phút, chờ 2 phút sau khi khởi động): tìm tin `APPROVED` chưa có vector trong `embedding` và phân tích lại, tối đa 5 tin mỗi vòng (`app.job-analysis.retry-batch-size`). Lưới an toàn cho M27/FR-15 vì lần gọi ai-service đầu tiên phải nạp model nên dễ vượt thời gian chờ. Ngoài ra `JobAnalysisListener` tự thử lại một lần sau `app.job-analysis.retry-delay-ms` (mặc định 20 giây) trước khi bỏ cuộc.
 
 ## 10. Dịch vụ AI (`ai-service/`)
 

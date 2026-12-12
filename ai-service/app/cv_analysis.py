@@ -625,6 +625,82 @@ def _build_catalog_maps(
     return entries, lookup, id_by_canonical
 
 
+def _split_skill_tokens(line: str) -> list[str]:
+    """Tách danh sách kỹ năng theo dấu phẩy/chấm phẩy nhưng **không** tách bên trong ngoặc.
+
+    Trước đây tách thẳng theo dấu phẩy nên "UML (Use Case Diagram, Activity Diagram)" bị cắt
+    thành nhiều mảnh rác như "Activity Diagram" hay "Sequence".
+    """
+    tokens: list[str] = []
+    current: list[str] = []
+    depth = 0
+    for char in line:
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth = max(0, depth - 1)
+        if char in ",;/|" and depth == 0:
+            tokens.append("".join(current))
+            current = []
+            continue
+        current.append(char)
+    tokens.append("".join(current))
+    return tokens
+
+
+_SKILL_NAME_PREFIXES = (
+    "thành thạo ", "thông thạo ", "sử dụng ", "biết ", "có ", "kinh nghiệm ",
+    "làm việc với ", "hiểu ", "nắm vững ", "cơ bản về ",
+)
+
+_NEGATION_HEADS = ("không", "chưa", "chẳng")
+
+
+def _strip_skill_prefix(token: str) -> str:
+    """Bỏ cụm dẫn như "Thành thạo ", "Biết " đứng trước tên kỹ năng."""
+    cleaned = token.strip()
+    changed = True
+    while changed:
+        changed = False
+        low = cleaned.lower()
+        for prefix in _SKILL_NAME_PREFIXES:
+            if low.startswith(prefix) and len(cleaned) > len(prefix) + 1:
+                cleaned = cleaned[len(prefix):].strip()
+                changed = True
+                break
+    return cleaned
+
+
+def _looks_like_skill_token(token: str) -> bool:
+    """Lọc tên kỹ năng tự do trước khi lưu: bỏ ngày tháng, mảnh câu, chữ thường đầu dòng."""
+    cleaned = token.strip()
+    if not cleaned or len(cleaned) > 40:
+        return False
+    if not re.search(r"[A-Za-zÀ-ỹ]", cleaned):
+        return False
+    if any(char.isdigit() for char in cleaned):
+        return False
+    if cleaned.count("(") != cleaned.count(")"):
+        return False
+    if len(cleaned.split()) > 4:
+        return False
+    if re.search(r"[.!?]$", cleaned):
+        return False
+    if cleaned.split()[0].lower() in _NEGATION_HEADS:
+        return False
+    # "DỰ ÁN THỰC TẾ", "CHỨNG CHỈ GIẢI THƯỞNG" là tên mục, không phải kỹ năng.
+    if cleaned.isupper() and len(cleaned.split()) >= 2:
+        return False
+    # Tên kỹ năng thực tế bắt đầu bằng chữ hoa (Git, React, SRS); mảnh câu sót lại
+    # thường bắt đầu bằng chữ thường ("workshop", "tion Handling").
+    return cleaned[0].isupper() or cleaned[0] in "#."
+
+
+def _noi_tu_bi_ngat(text: str) -> str:
+    """Nối từ bị ngắt bằng dấu gạch nối khi PDF xuống dòng ("Excep-\\ntion" -> "Exception")."""
+    return re.sub(r"(?<=[A-Za-zÀ-ỹ])-\s*\n\s*(?=[a-zà-ỹ])", "", text)
+
+
 def _extract_skills(
     full_text: str,
     skill_lines: list[str],
@@ -656,9 +732,27 @@ def _extract_skills(
             prefix, rest = line.split(":", 1)
             if normalize(prefix) in _SKILL_GROUP_PREFIXES or len(prefix.strip()) <= 25:
                 line = rest.strip()
-        for token in re.split(r"[,;/|\n]+", line):
+        for token in _split_skill_tokens(line):
             token = token.strip(" .-•*▪►\t()")
             if not token:
+                continue
+            # "ERD và UML", "SQL hay Draw.io": tách theo liên từ tiếng Việt.
+            pieces = re.split(r"\s+(?:và|hoặc|hay)\s+", token)
+            if len(pieces) > 1:
+                for piece in pieces:
+                    piece = piece.strip(" .-•*▪►\t()")
+                    if not piece:
+                        continue
+                    norm_piece = normalize(piece)
+                    match_piece = lookup.get(norm_piece)
+                    if match_piece is not None:
+                        canonical_piece = match_piece[0]
+                        add_skill(canonical_piece,
+                                  id_by_canonical.get(normalize(canonical_piece)))
+                    else:
+                        cleaned_piece = _strip_skill_prefix(piece)
+                        if _looks_like_skill_token(cleaned_piece):
+                            add_skill(cleaned_piece, None)
                 continue
             norm_token = normalize(token)
             match = lookup.get(norm_token)
@@ -668,8 +762,10 @@ def _extract_skills(
                     add_skill(token, None)
                 else:
                     add_skill(canonical, id_by_canonical.get(normalize(canonical)))
-            elif len(token) <= 40 and len(token.split()) <= 4 and not re.search(r"[.!?]$", token):
-                add_skill(token, None)
+            else:
+                cleaned_token = _strip_skill_prefix(token)
+                if _looks_like_skill_token(cleaned_token):
+                    add_skill(cleaned_token, None)
 
     return found
 
@@ -916,7 +1012,7 @@ def _extract_educations(lines: list[str]) -> list[dict[str, Any]]:
 
 def extract_structured_cv(text: str, skill_catalog: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Trích xuất có cấu trúc: vị trí mong muốn, kỹ năng, kinh nghiệm, học vấn."""
-    sections = _split_sections(text)
+    sections = _split_sections(_noi_tu_bi_ngat(text))
     return {
         "desired_position": _extract_desired_position(sections),
         "skills": _extract_skills(text, sections["skills"], skill_catalog),

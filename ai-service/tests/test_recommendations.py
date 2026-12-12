@@ -235,9 +235,9 @@ def test_endpoint_returns_scored_items() -> None:
 
     assert response.status_code == 200
     body = response.json()
-    assert body["alpha"] == 0.4
+    assert body["alpha"] == 0.6
     assert body["items"][0]["job_id"] == 5
-    assert body["items"][0]["score"] == 92.0
+    assert body["items"][0]["score"] == 88.0
     assert body["items"][0]["matched_skills"] == ["Java"]
 
 

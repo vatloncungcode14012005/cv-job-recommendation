@@ -34,6 +34,9 @@ public interface TinTuyenDungRepository extends JpaRepository<TinTuyenDung, Long
     /** M40 — đếm tin theo trạng thái. */
     long countByStatus(TrangThaiTin status);
 
+    /** M27/FR-15 — dùng cho tác vụ thử lại phân tích tin còn thiếu vector (job-analysis-retry). */
+    List<TinTuyenDung> findByStatus(TrangThaiTin status);
+
     /**
      * M41/QT-15 (BR-07) — mã các tin đã duyệt có hạn nộp đã qua, để vừa đóng vừa đánh dấu
      * cache gợi ý liên quan là hết hạn.

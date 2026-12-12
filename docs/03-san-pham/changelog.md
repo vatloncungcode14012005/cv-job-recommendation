@@ -4,6 +4,86 @@ Mỗi lần hoàn thành một việc (M-x, sửa thiết kế, cập nhật tà
 
 ---
 
+---
+
+## Script nạp 40 tin tuyển dụng thử + đo lại số gợi ý (M16, M22–M27)
+
+Ngày: 2026-12-12
+
+- Thêm `seed-tin-40.ps1` ở thư mục gốc: đăng ký 4 nhà tuyển dụng thử (`ntd01..ntd04@test.local`), tạo hồ sơ công ty, tạo 40 tin nháp từ `danh_muc` thật (10 nhóm việc × 4 bậc), gửi duyệt, admin duyệt, chờ AI sinh vector, rồi đo lại gợi ý của 27 ứng viên. Đi qua API thật, có `-Reset` và `-SkipMeasure`; chạy lại thì bỏ qua nhà tuyển dụng đã đủ 10 tin.
+- Lý do: CSDL chỉ có 8 tin `APPROVED` nên mỗi hồ sơ nhận tối đa 8 gợi ý, không thấy được Top-10.
+- Kết quả thật: 40 tin `APPROVED`, 40 vector tin, không có lỗi. Gợi ý của 27 hồ sơ: **266 gợi ý, trung bình 9.85/hồ sơ**, 27/27 hồ sơ có gợi ý (trước khi thêm tin: 146 gợi ý, 5.41/hồ sơ). Chỉ `cv25` nhận 6 tin vì ít tin vượt ngưỡng 40 điểm.
+- Ghi cách dùng vào [runbook mục 6.3](../04-van-hanh/runbook-local.md).
+
+---
+
+## Hạ ngưỡng hiển thị gợi ý BR-09 từ 50 xuống 40 điểm (M16/FR-21)
+
+Ngày: 2026-12-12
+
+- Lý do: sau khi chốt trọng số 0.60/0.40/0.00, điểm tuyệt đối thấp hơn nên ngưỡng 50 chỉ còn 3.15 gợi ý/hồ sơ (85 gợi ý cho 27 hồ sơ), không đủ Top-10.
+- Sửa: `CandidateRecommendationService.MATCH_THRESHOLD` 50 → **40**; nhãn `MSG_07` ở `frontend/src/lib/messages.ts` đổi thành "Chưa có tin đạt 40% phù hợp."; cập nhật chú thích trong `RecommendationBehaviorReranker`, `RecommendationScoringService`, `RecommendationFallbackJobResponse`, `ai-service/app/recommendations.py`, `business-flows.md` (bước 4, E2, BR-09), `architecture.md`.
+- Đo lại trên hệ thống thật (8 tin đã duyệt, cache hết hạn, backend khởi động lại): 27 hồ sơ nhận **146 gợi ý, trung bình 5.41/hồ sơ**, 27/27 hồ sơ có gợi ý (ngưỡng 50: 85 gợi ý, 3.15/hồ sơ). Điểm thấp nhất mỗi danh sách 40.19–50.52.
+- Test: `./mvnw.cmd test -Dtest=CandidateRecommendationServiceTest` pass (sửa 4 kỳ vọng điểm quanh ngưỡng mới).
+
+---
+
+## Chốt trọng số gợi ý mặc định (M15/M46)
+
+Ngày: 2026-12-12
+
+- Đổi mặc định từ α=0.40, β=0.40, γ=0.20 sang **α=0.60, β=0.40, γ=0.00** theo kết quả thực nghiệm NFR-03 trên 27 CV + 80 tin thật.
+- Sửa ở: `.env.example`, `application.properties` (`app.recommendation.*`), `ai-service/app/recommendations.py`, `ai-service/app/tuning.py`, `ai-service/experiment/run_eval.py`, `EmployerCandidateRecommendationService` (`@Value` dự phòng), `.env` local.
+- Chỉ số mới: P@10 0.7296 → **0.9148**, R@10 0.4209 → **0.5492**, NDCG@10 0.6579 → **0.8621**.
+- Tác dụng phụ: bỏ gamma làm điểm tuyệt đối thấp hơn nên số tin đạt ngưỡng 50 điểm của M16/BR-09 giảm. Trên bộ 30 tin ứng viên: 8.74 → 8.67 tin/hồ sơ. Trên hệ thống thật (8 tin đã duyệt): 27 hồ sơ nhận 85 gợi ý, trung bình 3.15/hồ sơ (bộ cũ: 8/hồ sơ). Đã ghi trong tài liệu đánh giá; cần quyết định hạ ngưỡng BR-09 xuống 40 hoặc giữ gamma = 0.10.
+- Test: `pytest` 82/82 pass (sửa 5 chỗ kỳ vọng điểm theo trọng số mới); `./mvnw test` 636/636 pass.
+
+---
+
+## Script nạp lại 27 CV mẫu + nạp lại dữ liệu thử (M8, M10, M11)
+
+Ngày: 2026-12-12
+
+- Thêm `seed-cv-27.ps1` ở thư mục gốc: nạp 27 CV trong `db/data/data/cv` vào hệ thống qua API thật (đăng ký → xác thực email → đăng nhập → tạo hồ sơ → tải CV → chờ trích xuất → xác nhận → xin gợi ý). Có `-Reset` để xoá 27 tài khoản `cv01..cv27@test.local` (kèm tệp CV trong `backend/storage/cv`) rồi nạp lại; chạy lại nhiều lần thì bỏ qua tài khoản đã có CV.
+- Đã xoá dữ liệu cũ và nạp lại: 27 tài khoản, 27 hồ sơ `CONFIRMED`, 27 CV `DONE`, 520 kỹ năng (324 khớp danh mục, 0 tên có chữ số, 0 tên ngoặc lệch), 216 dòng `ket_qua_goi_y` phủ đủ 27 hồ sơ. Dữ liệu trong CSDL giờ khớp mã trích xuất đã sửa.
+- Ghi cách dùng vào [runbook mục 6.2](../04-van-hanh/runbook-local.md).
+
+---
+
+## Sửa bộ tách tên kỹ năng khi trích xuất CV (M42–M43)
+
+Ngày: 2026-12-12
+
+- Lỗi: bộ trích xuất tạo nhiều "tên rác" — mẩu câu bị cắt sai (`Excep`, `tion Handling`, `2025 – 05`, `DỰ ÁN THỰC TẾ`) và mất tên thật khi PDF xuống dòng.
+- Sửa trong `ai-service/app/cv_analysis.py`: `_split_skill_tokens` (không tách dấu phẩy bên trong ngoặc), `_looks_like_skill_token` (bỏ tên có chữ số, ngoặc lệch, >4 từ, bắt đầu bằng chữ thường/từ phủ định, tên mục viết hoa toàn bộ), `_strip_skill_prefix` (bỏ `Thành thạo `, `Biết `, `Sử dụng `…), `_noi_tu_bi_ngat` (nối từ bị ngắt bằng gạch nối khi PDF xuống dòng), tách thêm theo liên từ `và`/`hoặc`/`hay`.
+- Đo lại trên 27 CV thật: precision toàn bộ 0.3787 → **0.6154**, F1 toàn bộ 0.5451 → **0.7538**; F1 mức khớp danh mục 0.9831 → 0.9801 (gần như không đổi). `pytest` 82/82 pass.
+- Cập nhật số liệu trong [danh-gia-ai-thuc-nghiem.md](danh-gia-ai-thuc-nghiem.md).
+
+---
+
+## Bộ dữ liệu thực nghiệm & đo chỉ số AI thật (NFR-03, M46)
+
+Ngày: 2026-12-12
+
+- Thêm 4 script trong `ai-service/experiment/`: `prepare_cv.py` (chạy 27 CV PDF thật qua `POST /internal/v1/cv-analysis/extract` kèm danh mục kỹ năng), `build_gold.py` (nhãn vàng kỹ năng theo quy tắc R1 + R2), `build_dataset.py` (80 tin tuyển dụng + vector 384 chiều thật qua `/embeddings/profile` và `/job-analysis/extract`, nhãn liên quan theo quy tắc R3), `run_eval.py` (F1, Precision@10, Recall@10, NDCG@10, quét lưới α/β/γ bước 0.05).
+- Số đo trên 27 CV + 80 tin + 2160 cặp có nhãn: F1 trích xuất kỹ năng **0.9831** (micro, chỉ tính kỹ năng khớp danh mục; macro 0.9793) — đạt NFR-03 ≥ 80%; nếu tính cả tên rác thì P = 0.3787, F1 = 0.5451. Xếp hạng mặc định 0.40/0.40/0.20: P@10 0.7296, R@10 0.4209, NDCG@10 0.6579; bộ M46 0.55/0.35/0.10: 0.8778 / 0.5226 / 0.7980; tốt nhất trên dữ liệu thật 0.70/0.30/0.00: **0.9074 / 0.5451 / 0.8630**.
+- Thêm tài liệu [danh-gia-ai-thuc-nghiem.md](danh-gia-ai-thuc-nghiem.md) ghi quy tắc nhãn, bảng số liệu, hạn chế và cách tái lập; đã thêm vào `docs/README.md`.
+- Chưa đổi trọng số mặc định trong mã (🔑 M15/M46 chờ người dùng quyết định); nhãn vàng do AI gán theo quy tắc, cần nhóm soi lại 20–30%.
+
+---
+
+## Sửa lỗi phân tích tin thất bại lần đầu (M27/FR-15)
+
+Ngày: 2026-12-12
+
+- Nguyên nhân: lần gọi đầu tiên tới `ai-service` phải nạp model `paraphrase-multilingual-MiniLM-L12-v2` nên vượt thời gian chờ, tin đầu tiên được duyệt bị bỏ lại không có vector (log: `Phân tích tin 1 thất bại: Không gọi được dịch vụ phân tích tin`).
+- `JobAnalysisService.analyze` giờ trả `boolean` (thành công hay lỗi AI) và có thêm `analyzeWithRetry` thử lại một lần sau `app.job-analysis.retry-delay-ms` (20 giây).
+- Thêm `JobAnalysisRetryScheduler`: mỗi 5 phút quét tin `APPROVED` chưa có vector và phân tích lại, tối đa 5 tin mỗi vòng. Cấu hình mới trong `application.properties`: `app.job-analysis.retry-delay-ms`, `retry-interval-ms`, `retry-initial-delay-ms`, `retry-batch-size`.
+- Thêm `TinTuyenDungRepository.findByStatus`.
+- Đã kiểm thật: khởi động lại hệ thống, sau 2 phút vòng quét tự tìm tin 1 (`Thử lại phân tích tin 1 vì chưa có vector`), log `Phân tích tin 1 xong: 6 kỹ năng trích được`, số vector tin trong `embedding` tăng từ 8 lên 9. `./mvnw test -Dtest=JobAnalysisServiceTest,AiJobAnalysisClientTest` pass.
+
+---
+
 ## Giai đoạn 6 (Bước 6.2) — Đồng bộ 2 file báo cáo Word & tài liệu `docs/`
 
 Ngày: 2026-12-11

@@ -12,7 +12,7 @@ Trong đó:
 - ``m_soft`` hiệu chỉnh mềm theo lương và địa điểm, giới hạn trong [0.85, 1.0].
 
 Backend vẫn là nơi lọc cứng và lấy Top-30 bằng pgvector (M14); module này chỉ
-chấm điểm và sinh danh sách kỹ năng khớp/thiếu. Việc cắt Top-10, ngưỡng 50% và
+chấm điểm và sinh danh sách kỹ năng khớp/thiếu. Việc cắt Top-10, ngưỡng 40% và
 nhánh dự phòng thuộc M16.
 """
 
@@ -23,9 +23,11 @@ from typing import Any, Iterable
 
 from app.job_analysis import normalize
 
-ALPHA = 0.40
+# Trọng số mặc định chốt ngày 2026-12-12 từ thực nghiệm NFR-03 trên 27 CV + 80 tin thật
+# (P@10 0.9148, NDCG@10 0.8621) — xem docs/03-san-pham/danh-gia-ai-thuc-nghiem.md.
+ALPHA = 0.60
 BETA = 0.40
-GAMMA = 0.20
+GAMMA = 0.00
 
 SALARY_PENALTY = 0.08
 LOCATION_PENALTY = 0.07

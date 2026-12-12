@@ -12,6 +12,7 @@ import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
@@ -48,18 +49,25 @@ public class JobAnalysisService {
     private final AiJobAnalysisClient aiJobAnalysisClient;
     private final RecommendationCacheService recommendationCacheService;
 
-    public void analyze(Long jobId) {
+    @Value("${app.job-analysis.retry-delay-ms:20000}")
+    private long retryDelayMs = 20000L;
+
+    /**
+     * Phân tích một tin. Trả {@code true} khi xong hoặc khi bỏ qua có lý do (tin không hợp lệ),
+     * trả {@code false} khi gọi dịch vụ AI thất bại để lượt gọi có thể thử lại.
+     */
+    public boolean analyze(Long jobId) {
         TinTuyenDung tin = tinTuyenDungRepository.findById(jobId).orElse(null);
         if (tin == null) {
-            return;
+            return true;
         }
         if (tin.getStatus() != TrangThaiTin.APPROVED) {
             log.info("Bỏ qua phân tích tin {} vì không ở trạng thái APPROVED.", jobId);
-            return;
+            return true;
         }
         if (rong(tin.getTitle()) && rong(tin.getDescription()) && rong(tin.getRequiredSkills())) {
             log.info("Bỏ qua phân tích tin {} vì nội dung trống.", jobId);
-            return;
+            return true;
         }
 
         List<TinKyNang> lienKet = tinKyNangRepository.findByJobId(jobId);
@@ -78,8 +86,31 @@ public class JobAnalysisService {
                     response.skills() == null ? 0 : response.skills().size());
             // FR-24: tin vừa duyệt có vector nên phải xuất hiện ở lần gợi ý kế tiếp.
             recommendationCacheService.expireAll();
+            return true;
         } catch (Exception exception) {
             log.warn("Phân tích tin {} thất bại: {}", jobId, exception.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * M27/FR-15 — thử lại một lần sau khi nghỉ {@code app.job-analysis.retry-delay-ms}. Lần gọi
+     * đầu tiên của ai-service phải nạp model nên thường chậm và vượt thời gian chờ; lượt thử
+     * lại gần như luôn thành công. Nếu vẫn lỗi thì tác vụ {@link JobAnalysisRetryScheduler}
+     * sẽ nhặt lại tin đó ở vòng quét sau.
+     */
+    public void analyzeWithRetry(Long jobId) {
+        if (analyze(jobId)) {
+            return;
+        }
+        try {
+            Thread.sleep(retryDelayMs);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        if (analyze(jobId)) {
+            log.info("Phân tích tin {} thành công ở lần thử lại.", jobId);
         }
     }
 

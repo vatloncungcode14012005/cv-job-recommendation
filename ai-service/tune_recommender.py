@@ -7,7 +7,7 @@ Chạy từ thư mục ``ai-service``::
     python tune_recommender.py --dataset data/eval_dataset.json --out data/tuning_report.json
 
 Nếu chưa có bộ dữ liệu, script sinh mặc định (50 hồ sơ, 250 tin, seed 46) rồi tinh chỉnh.
-Kết quả in ra bảng xếp hạng và so sánh bộ tốt nhất với trọng số mặc định 0.40/0.40/0.20.
+Kết quả in ra bảng xếp hạng và so sánh bộ tốt nhất với trọng số mặc định 0.60/0.40/0.00.
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ def main() -> None:
         f"NDCG@K={best.ndcg_at_k:.4f} - P@K={best.precision_at_k:.4f}"
     )
     print(
-        "Vs default 0.40/0.40/0.20: "
+        "Vs default 0.60/0.40/0.00: "
         f"dNDCG={comparison['ndcg_gain']:+.4f} - dP={comparison['precision_gain']:+.4f}"
     )
 

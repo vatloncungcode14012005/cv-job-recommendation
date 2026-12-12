@@ -17,6 +17,6 @@ public class JobAnalysisListener {
     @Async("jobAnalysisExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onJobAnalysisRequested(JobAnalysisRequestedEvent event) {
-        jobAnalysisService.analyze(event.jobId());
+        jobAnalysisService.analyzeWithRetry(event.jobId());
     }
 }

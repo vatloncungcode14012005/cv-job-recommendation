@@ -36,7 +36,7 @@ import vn.tuyendung.backend.recommendation.repository.RecommendationDataReposito
 
 /**
  * M16/FR-21, FR-22, UC-10 — dựng phản hồi {@code GET /candidates/me/recommendations}:
- * Top-10 tin có điểm ≥ 50%, kèm kỹ năng khớp/thiếu; nhánh dự phòng khi hồ sơ chưa xác nhận
+ * Top-10 tin có điểm ≥ 40%, kèm kỹ năng khớp/thiếu; nhánh dự phòng khi hồ sơ chưa xác nhận
  * (E1) hoặc không tin nào đạt ngưỡng (E2). M17/FR-24 đọc cache {@code ket_qua_goi_y} trước
  * khi gọi Recommendation Engine và ghi lại kết quả vừa chấm.
  */
@@ -45,7 +45,7 @@ public class CandidateRecommendationService {
 
     private static final Logger log = LoggerFactory.getLogger(CandidateRecommendationService.class);
 
-    static final BigDecimal MATCH_THRESHOLD = BigDecimal.valueOf(50);
+    static final BigDecimal MATCH_THRESHOLD = BigDecimal.valueOf(40);
     static final int MAX_LIMIT = 10;
     static final int FALLBACK_JOB_LIMIT = 5;
     static final int SUGGESTED_SKILL_LIMIT = 5;
@@ -116,7 +116,7 @@ public class CandidateRecommendationService {
             recommendationCacheService.store(profileId, scored);
         }
 
-        // Re-ranking hành vi (M34, §1.1.6) chạy TRƯỚC khi lọc ngưỡng BR-09 (≥ 50%) và cắt Top-10.
+        // Re-ranking hành vi (M34, §1.1.6) chạy TRƯỚC khi lọc ngưỡng BR-09 (≥ 40%) và cắt Top-10.
         List<AiRecommendationResponse.Item> reranked = behaviorReranker.rerank(profileId, scored);
         List<AiRecommendationResponse.Item> matchedAll = reranked.stream()
                 .filter(item -> item != null && item.score() != null

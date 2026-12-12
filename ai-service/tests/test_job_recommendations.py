@@ -72,10 +72,10 @@ def test_scores_and_orders_candidates_by_score() -> None:
     assert response.status_code == 200
     items = response.json()["items"]
     assert [item["profile_id"] for item in items] == [10, 11]
-    assert items[0]["score"] == 92.0
+    assert items[0]["score"] == 88.0
     assert items[0]["matched_skills"] == ["Java"]
     assert items[0]["missing_skills"] == []
-    assert items[1]["score"] == 6.8
+    assert items[1]["score"] == 10.2
     assert items[1]["matched_skills"] == []
     assert items[1]["missing_skills"] == ["Java"]
 
@@ -100,7 +100,7 @@ def test_matches_candidate_skill_without_category_id_against_job_skill_with_id()
     assert items[0]["sim_skill"] == 1.0
     assert items[0]["matched_skills"] == ["Java"]
     assert items[0]["missing_skills"] == []
-    assert items[0]["score"] == 92.0
+    assert items[0]["score"] == 88.0
 
 
 def test_returns_empty_items_when_no_profiles() -> None:

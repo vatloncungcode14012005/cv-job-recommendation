@@ -184,7 +184,7 @@
 | 1 | Hệ thống | | Lấy hồ sơ đã xác nhận của ứng viên |
 | 2 | Hệ thống | | Loại tin không đủ điều kiện (chưa duyệt/đã đóng, đã ứng tuyển, không khớp địa điểm/hình thức nếu chọn cứng) |
 | 3 | Hệ thống | | Tính điểm phù hợp theo nội dung CV, kỹ năng, kinh nghiệm |
-| 4 | Hệ thống | | Lấy Top-10 tin giảm dần theo điểm, chỉ hiển thị tin từ 50% trở lên |
+| 4 | Hệ thống | | Lấy Top-10 tin giảm dần theo điểm, chỉ hiển thị tin từ 40% trở lên |
 | 5 | Hệ thống | | Hiển thị từng tin kèm điểm, kỹ năng khớp và kỹ năng còn thiếu |
 | 6 | Ứng viên | Mở tin để xem/ứng tuyển | Ghi nhận hành vi xem |
 
@@ -192,12 +192,12 @@
 | Mã | Tình huống | Hệ thống xử lý | Thông báo cho người dùng |
 |---|---|---|---|
 | E1 | Chưa có CV hoặc chưa xác nhận hồ sơ | Hiện tin mới và tin nhiều người xem | Bạn cần xác nhận hồ sơ để nhận gợi ý phù hợp. |
-| E2 | Không có tin đạt ngưỡng 50% | Hiện tin gần nhất và nêu kỹ năng nên bổ sung | Chưa có tin đạt 50% phù hợp. Gợi ý bổ sung kỹ năng: … |
+| E2 | Không có tin đạt ngưỡng 40% | Hiện tin gần nhất và nêu kỹ năng nên bổ sung | Chưa có tin đạt 40% phù hợp. Gợi ý bổ sung kỹ năng: … |
 
 ### Quy tắc nghiệp vụ
 - BR-03: Chỉ gợi ý khi hồ sơ đã xác nhận.
 - BR-04: Chỉ tin đã duyệt được đưa vào gợi ý.
-- BR-09: Chỉ hiển thị gợi ý có điểm từ 50% trở lên.
+- BR-09: Chỉ hiển thị gợi ý có điểm từ 40% trở lên (hạ từ 50% ngày 2026-12-12 sau khi đổi trọng số 0.60/0.40/0.00, để vẫn đủ Top-10).
 - FR-24: Gợi ý được cập nhật khi CV đổi hoặc có tin mới được duyệt.
 
 ---

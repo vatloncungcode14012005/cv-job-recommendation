@@ -146,6 +146,47 @@ biến `app.storage.path`). Cấu trúc: `{profile_id}/{uuid}.pdf|docx`; cột `
 - Dung lượng: `spring.servlet.multipart.max-file-size=6MB` (nới 1 MB để service trả message
   tiếng Việt), giới hạn nghiệp vụ 5 MB được kiểm trong `CvService`.
 
+## 6.2. Nạp lại 27 CV mẫu (seed-cv-27.ps1)
+
+Script `seed-cv-27.ps1` ở thư mục gốc nạp 27 tệp PDF trong `db/data/data/cv` vào hệ thống
+**qua API thật** (đăng ký → xác thực email → đăng nhập → tạo hồ sơ → tải CV → chờ trích xuất
+→ xác nhận hồ sơ → xin gợi ý). Script không ghi thẳng vào CSDL.
+
+```powershell
+.\seed-cv-27.ps1 -Reset     # xoá 27 tài khoản cv01..cv27@test.local rồi nạp lại từ đầu
+.\seed-cv-27.ps1            # nạp tiếp; tài khoản đã có CV thì bỏ qua
+```
+
+- Điều kiện: backend 8080, ai-service 8000 và PostgreSQL đang chạy; đã chạy `run-all.ps1`.
+- Token xác thực email lấy từ `logs/api.out.log` vì `MAIL_ENABLED=false`.
+- Mật khẩu chung: `Matkhau123` (tham số `-Password`).
+- Giãn nhịp đăng nhập 7 giây (`-LoginGapSeconds`) để không bị rate limit 10 lần/60 giây.
+- Thời gian chạy khoảng 5–8 phút cho 27 CV.
+- Đường dẫn tệp được chép tạm sang tên chỉ có ASCII trước khi tải lên, vì PowerShell 5.1
+  truyền tham số cho `curl.exe` theo bảng mã ANSI nên tên tệp tiếng Việt bị hỏng.
+- Kết quả mong đợi: 27 tài khoản, 27 hồ sơ `CONFIRMED`, 27 CV `DONE`, mỗi hồ sơ có gợi ý.
+
+## 6.3. Nạp 40 tin tuyển dụng mẫu (seed-tin-40.ps1)
+
+Script `seed-tin-40.ps1` ở thư mục gốc tạo 40 tin tuyển dụng mẫu **qua API thật**:
+đăng ký 4 tài khoản nhà tuyển dụng → xác thực email → đăng nhập → tạo hồ sơ công ty
+→ tạo 40 tin nháp từ `danh_muc` thật (10 nhóm việc × 4 bậc) → gửi duyệt → admin duyệt
+→ chờ AI phân tích tin và sinh vector → đo lại số gợi ý của 27 ứng viên `cv01..cv27`.
+Script không ghi thẳng vào CSDL.
+
+```powershell
+.\seed-tin-40.ps1 -Reset        # xoá 4 tài khoản ntd01..ntd04@test.local (kèm tin của họ) rồi nạp lại
+.\seed-tin-40.ps1               # nạp tiếp; nhà tuyển dụng đã đủ 10 tin thì bỏ qua
+.\seed-tin-40.ps1 -SkipMeasure  # chỉ nạp tin, không đo lại gợi ý
+```
+
+- Điều kiện: backend 8080, ai-service 8000 và PostgreSQL đang chạy; đã chạy `run-all.ps1`.
+- Đọc `ADMIN_EMAIL`/`ADMIN_PASSWORD` trong `.env` để duyệt tin; token xác thực email lấy từ `logs/api.out.log`.
+- Mật khẩu chung cho tài khoản thử: `Matkhau123` (`-Password`).
+- Giãn nhịp đăng nhập 7 giây (`-LoginGapSeconds`) để không bị rate limit 10 lần/60 giây.
+- Thời gian chạy khoảng 5–7 phút cho 40 tin (gồm cả đo 27 hồ sơ).
+- Kết quả mong đợi: 40 tin `APPROVED`, 40 vector tin, mỗi hồ sơ ứng viên nhận tới 10 gợi ý.
+
 ## 7. Xử lý sự cố
 
 ### Port đang bận
