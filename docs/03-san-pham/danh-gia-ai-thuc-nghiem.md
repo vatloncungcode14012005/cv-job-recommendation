@@ -139,3 +139,13 @@ không đưa vào kho GitHub công khai. Nội dung đã kiểm tra:
 Vì vậy người khác không chạy lại được `seed-cv-27.ps1` nếu không có 27 tệp này.
 Muốn chia sẻ cho cả nhóm cần: (1) xin phép người có CV, hoặc tự tạo 27 CV giả
 đủ ba dạng (chuẩn, lỗi định dạng, thiếu kỹ năng), rồi nạp qua chính script đó.
+
+### Cập nhật 2026-12-12: đã đưa 27 CV lên nhánh ai/trong-so-nguong-seed
+
+Người dùng xác nhận đã xin phép chủ CV. Thư mục `db/data/data/cv/` được bỏ khỏi `.gitignore`
+và đưa lên GitHub cùng nhánh gợi ý.
+
+Trước khi đưa lên đã quét 27 tệp bằng PyMuPDF, chỉ đếm không in nội dung:
+26 email, 24 số điện thoại, 2 đường dẫn mạng xã hội, 0 chuỗi 9 hoặc 12 chữ số.
+Số điện thoại và email trong CV vẫn là dữ liệu thật của từng người; việc chia sẻ
+dựa trên xác nhận của người dùng, không phải của nhóm phát triển hệ thống.
