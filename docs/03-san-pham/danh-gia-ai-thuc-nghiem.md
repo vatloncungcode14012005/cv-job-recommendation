@@ -122,3 +122,20 @@ Kết quả ghi vào `ai-service/data/eval-real/` (bị git bỏ qua): `cv_data.
    - Kết quả: precision toàn bộ 0.3787 → **0.6154**, F1 toàn bộ 0.5451 → **0.7538**; F1 khớp danh mục gần như không đổi (0.9831 → 0.9801). 82/82 pytest pass.
    - Phần còn lại của precision toàn bộ 0.62 là công cụ thật nhưng chưa có trong danh mục (`Jira`, `Draw.io`, `Jest`, `Vite`…). Muốn cao hơn thì phải bổ sung các mục này vào bảng `danh_muc`.
 3. Cân nhắc đổi trọng số mặc định sang bộ tốt nhất trên dữ liệu thật (việc này cần người dùng quyết định, M15/M46).
+
+---
+
+## Phụ lục: Dữ liệu CV mẫu không đưa lên GitHub
+
+Ngày 2026-12-12, thư mục `db/data/data/cv/` (27 tệp PDF) được giữ ở local,
+không đưa vào kho GitHub công khai. Nội dung đã kiểm tra:
+
+- Đọc được bằng công cụ phân tích PDF: không có số điện thoại, không có email.
+  Địa chỉ chỉ ghi tên tỉnh/thành phố (`TP. Hồ Chí Minh`, `Hà Nội`), không ghi địa chỉ cụ thể.
+- Tên người vẫn nằm trong tên tệp và trong nội dung CV, nên vẫn là thông tin nhận dạng cá nhân.
+- Hệ thống cũng không lưu dữ liệu này: hồ sơ thử `cv01@test.local`..`cv27@test.local` dùng
+  số điện thoại `0900000000`, tên người lấy từ tên tệp chỉ để hiển thị.
+
+Vì vậy người khác không chạy lại được `seed-cv-27.ps1` nếu không có 27 tệp này.
+Muốn chia sẻ cho cả nhóm cần: (1) xin phép người có CV, hoặc tự tạo 27 CV giả
+đủ ba dạng (chuẩn, lỗi định dạng, thiếu kỹ năng), rồi nạp qua chính script đó.

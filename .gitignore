@@ -43,3 +43,7 @@ Thumbs.db
 
 # Du lieu CV mau cho seed-cv-27, khong dua len GitHub
 db/data/
+
+# PDF CV trong db/data/data/cv co ten nguoi that va thong tin nhan dang.
+# Khong dua len GitHub cong khai; chi dung local qua seed-cv-27.ps1.
+db/data/data/cv/
