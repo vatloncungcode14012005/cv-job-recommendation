@@ -30,7 +30,7 @@ import type {
   SkillItemRequest,
   SkillSource,
 } from '../../types/api';
-import { LoadingSpinner, StatusBadge } from '../../components/UiPrimitives';
+import { LoadingSpinner, PageHeader, StatusBadge } from '../../components/UiPrimitives';
 
 interface EditableSkill {
   localId: string;
@@ -464,18 +464,21 @@ export function CandidateCvPage() {
 
   if (profileMissing) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-        <h1 className="text-xl font-bold text-slate-900">Tạo hồ sơ trước khi tải CV</h1>
-        <p className="mt-1 text-sm text-slate-500">
+      <div className="ui-card mx-auto max-w-lg p-6 sm:p-8">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F4F1FF] text-[#6D4AFF]">
+          <FileText className="h-6 w-6" />
+        </div>
+        <h1 className="text-xl font-extrabold text-[#17112B]">Tạo hồ sơ trước khi tải CV</h1>
+        <p className="mt-1.5 text-sm text-[#6E6887]">
           Bạn chưa có hồ sơ ứng viên. Điền nhanh thông tin cơ bản bên dưới hoặc mở trang{' '}
-          <Link to="/candidate/profile" className="font-medium text-indigo-600 underline">
-            Hồ sơ cá nhân (M-04)
+          <Link to="/candidate/profile" className="font-semibold text-[#6D4AFF] underline">
+            Hồ sơ cá nhân
           </Link>
           .
         </p>
         <form onSubmit={handleQuickCreateProfile} className="mt-5 space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">
+            <label className="mb-1.5 block text-sm font-semibold text-[#3C3554]">
               Họ và tên <span className="text-rose-600">*</span>
             </label>
             <input
@@ -484,23 +487,25 @@ export function CandidateCvPage() {
               value={quickFullName}
               onChange={(e) => setQuickFullName(e.target.value)}
               placeholder="Nguyễn Văn A"
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="ui-input px-3.5 py-2.5 text-sm"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Vị trí mong muốn</label>
+            <label className="mb-1.5 block text-sm font-semibold text-[#3C3554]">
+              Vị trí mong muốn
+            </label>
             <input
               type="text"
               value={quickPosition}
               onChange={(e) => setQuickPosition(e.target.value)}
               placeholder="Backend Developer"
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="ui-input px-3.5 py-2.5 text-sm"
             />
           </div>
           <button
             type="submit"
             disabled={creatingProfile}
-            className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="ui-btn-primary w-full rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60"
           >
             {creatingProfile ? 'Đang khởi tạo...' : 'Tạo hồ sơ & Bắt đầu tải CV'}
           </button>
@@ -509,58 +514,110 @@ export function CandidateCvPage() {
     );
   }
 
+  const cvSteps = [
+    { label: 'Tải lên CV', done: cvs.length > 0 },
+    { label: 'Kỹ năng', done: skills.length > 0 },
+    { label: 'Kinh nghiệm & Học vấn', done: experiences.length > 0 || educations.length > 0 },
+    { label: 'Xác nhận hồ sơ', done: screen?.profileStatus === 'CONFIRMED' },
+  ];
+  const completedSteps = cvSteps.filter((s) => s.done).length;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Quản lý CV &amp; Xác nhận hồ sơ (M-03)</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Tải tối đa 5 CV (PDF/DOCX ≤ 5 MB), kiểm tra dữ liệu AI trích xuất hoặc nhập tay rồi xác
-            nhận để nhận gợi ý việc làm.
-          </p>
-        </div>
-        {screen && (
-          <StatusBadge
-            label={PROFILE_STATUS_META[screen.profileStatus].label}
-            className={PROFILE_STATUS_META[screen.profileStatus].className}
-          />
-        )}
-      </div>
+      <PageHeader
+        title="Quản lý CV &"
+        highlight="Xác nhận hồ sơ"
+        subtitle="Tải tối đa 5 CV (PDF/DOCX ≤ 5 MB), rà soát dữ liệu AI trích xuất hoặc nhập tay rồi xác nhận để nhận gợi ý."
+        actions={
+          <div className="flex items-center gap-2.5">
+            {screen && (
+              <StatusBadge
+                label={PROFILE_STATUS_META[screen.profileStatus].label}
+                className={PROFILE_STATUS_META[screen.profileStatus].className}
+              />
+            )}
+            <label
+              className={`ui-btn-primary inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold ${
+                uploading ? 'pointer-events-none opacity-60' : ''
+              }`}
+            >
+              {uploading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <UploadCloud className="h-4 w-4" />
+              )}
+              {uploading ? 'Đang tải lên...' : 'Thêm CV mới'}
+              <input
+                type="file"
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </label>
+          </div>
+        }
+      />
 
-      {/* Khối 1: Tải lên & danh sách CV */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      {/* Thanh tiến trình hoàn thiện CV (lấy cảm hứng từ stepper ảnh 1 Cvoxi) */}
+      <section className="ui-card p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F4F1FF] text-[#6D4AFF]">
+              <Sparkles className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-bold text-[#17112B]">Tiến độ hoàn thiện hồ sơ AI</p>
+              <p className="text-xs text-[#7F7996]">
+                Hoàn thành {completedSteps}/{cvSteps.length} bước để tối ưu độ chính xác gợi ý
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {cvSteps.map((step, idx) => (
+              <div
+                key={step.label}
+                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                  step.done
+                    ? 'border-[#D7CCFF] bg-[#F4F1FF] text-[#4A28CC]'
+                    : 'border-[#EAE6F7] bg-[#FAF9FE] text-[#7F7996]'
+                }`}
+              >
+                <span
+                  className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
+                    step.done
+                      ? 'bg-[#6D4AFF] text-white'
+                      : 'bg-[#E6E1F5] text-[#6E6887]'
+                  }`}
+                >
+                  {step.done ? '✓' : idx + 1}
+                </span>
+                <span>{step.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Khối 1: Danh sách CV */}
+      <section className="ui-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Danh sách CV ({cvs.length}/5)
+            <h2 className="text-base font-extrabold text-[#17112B]">
+              Danh sách CV của bạn{' '}
+              <span className="ml-1 rounded-full bg-[#F4F1FF] px-2.5 py-0.5 text-xs font-bold text-[#6D4AFF]">
+                {cvs.length}/5
+              </span>
             </h2>
-            <p className="text-xs text-slate-500">
-              BR-01: luôn có đúng một CV chính trong các CV chưa xóa.
+            <p className="mt-0.5 text-xs text-[#7F7996]">
+              Luôn có đúng một CV chính dùng để AI phân tích và gợi ý việc làm phù hợp.
             </p>
           </div>
-          <label
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 ${
-              uploading ? 'pointer-events-none opacity-60' : ''
-            }`}
-          >
-            {uploading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <UploadCloud className="h-4 w-4" />
-            )}
-            {uploading ? 'Đang tải lên...' : 'Thêm CV mới'}
-            <input
-              type="file"
-              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-          </label>
         </div>
 
         {uploadNotice && (
           <div
-            className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+            className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${
               uploadNotice.kind === 'warning'
                 ? 'border-amber-200 bg-amber-50 text-amber-900'
                 : 'border-rose-200 bg-rose-50 text-rose-800'
@@ -572,7 +629,7 @@ export function CandidateCvPage() {
                 <button
                   type="button"
                   onClick={handleReplaceDuplicate}
-                  className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
+                  className="rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700"
                 >
                   Thay bản cũ
                 </button>
@@ -582,7 +639,7 @@ export function CandidateCvPage() {
                     setDuplicateFile(null);
                     setUploadNotice(null);
                   }}
-                  className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-900"
+                  className="rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900"
                 >
                   Hủy
                 </button>
@@ -592,10 +649,10 @@ export function CandidateCvPage() {
         )}
 
         {extractionAlert && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              <p className="font-medium">{extractionAlert}</p>
+              <p className="font-semibold">{extractionAlert}</p>
               <p className="mt-0.5 text-xs text-amber-800">
                 Bạn vẫn có thể nhập tay kỹ năng, kinh nghiệm, học vấn ở các bảng bên dưới và bấm Xác
                 nhận hồ sơ.
@@ -605,45 +662,57 @@ export function CandidateCvPage() {
         )}
 
         {cvs.length === 0 ? (
-          <div className="mt-5 rounded-xl border border-dashed border-slate-300 py-8 text-center text-sm text-slate-500">
-            Chưa có CV nào. Hãy tải tệp PDF hoặc DOCX đầu tiên lên để bắt đầu.
+          <div className="mt-5 rounded-2xl border border-dashed border-[#D7CCFF] bg-[#FAF9FE] py-10 text-center text-sm text-[#6E6887]">
+            Chưa có CV nào. Hãy bấm &ldquo;Thêm CV mới&rdquo; để tải tệp PDF hoặc DOCX đầu tiên lên.
           </div>
         ) : (
-          <div className="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200">
+          <div className="mt-4 space-y-3">
             {cvs.map((cv) => (
               <div
                 key={cv.cvId}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+                className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 transition ${
+                  cv.isPrimary
+                    ? 'border-[#C9B9FF] bg-[#FAF8FF] shadow-xs'
+                    : 'border-[#EAE6F7] bg-white hover:border-[#D7CCFF]'
+                }`}
               >
-                <div className="flex items-center gap-3">
-                  <FileText className="h-8 w-8 shrink-0 text-indigo-600" />
+                <div className="flex items-center gap-3.5">
+                  <div
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+                      cv.isPrimary
+                        ? 'bg-gradient-to-br from-[#7B54FF] to-[#5B35F5] text-white shadow-sm'
+                        : 'bg-[#F4F1FF] text-[#6D4AFF]'
+                    }`}
+                  >
+                    <FileText className="h-5 w-5" />
+                  </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-900">{cv.fileName}</span>
+                      <span className="text-sm font-bold text-[#17112B]">{cv.fileName}</span>
                       {cv.isPrimary && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-                          <Star className="h-3 w-3 fill-indigo-600" />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F4F1FF] px-2.5 py-0.5 text-xs font-bold text-[#5B35F5] ring-1 ring-[#D7CCFF]">
+                          <Star className="h-3 w-3 fill-[#6D4AFF] text-[#6D4AFF]" />
                           CV chính
                         </span>
                       )}
                       {cv.extractionStatus === 'PENDING' && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700">
                           <Loader2 className="h-3 w-3 animate-spin" />
                           Đang trích xuất...
                         </span>
                       )}
                       {cv.extractionStatus === 'DONE' && (
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                           Trích xuất xong
                         </span>
                       )}
                       {cv.extractionStatus === 'FAILED' && (
-                        <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                        <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
                           Cần nhập tay
                         </span>
                       )}
                     </div>
-                    <div className="mt-0.5 text-xs text-slate-500">
+                    <div className="mt-1 text-xs text-[#7F7996]">
                       {cv.fileType} · {cv.fileSizeKb ?? 0} KB · Tải lên {formatDateTime(cv.uploadedAt)}
                     </div>
                   </div>
@@ -653,7 +722,7 @@ export function CandidateCvPage() {
                   <button
                     type="button"
                     onClick={() => handleDownloadCv(cv)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2DDF4] bg-white px-3 py-1.5 text-xs font-semibold text-[#4E4866] hover:border-[#C9B9FF] hover:bg-[#F4F1FF] hover:text-[#5B35F5]"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Xem / Tải
@@ -662,7 +731,7 @@ export function CandidateCvPage() {
                     <button
                       type="button"
                       onClick={() => handleSetPrimary(cv.cvId)}
-                      className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                      className="rounded-xl border border-[#D7CCFF] bg-[#F4F1FF] px-3 py-1.5 text-xs font-semibold text-[#5B35F5] hover:bg-[#EAE4FF]"
                     >
                       Đặt làm chính
                     </button>
@@ -670,7 +739,7 @@ export function CandidateCvPage() {
                   <button
                     type="button"
                     onClick={() => handleDeleteCv(cv.cvId)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                    className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Xóa
@@ -682,16 +751,16 @@ export function CandidateCvPage() {
         )}
       </section>
 
-      {/* Khối 2: Kỹ năng (phân biệt EXTRACTED viền vàng vs MANUAL viền trắng) */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      {/* Khối 2: Kỹ năng (phân biệt EXTRACTED viền vàng vs MANUAL viền tím nhạt) */}
+      <section className="ui-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Kỹ năng</h2>
-            <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <span className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-amber-800">
-                <Sparkles className="h-3 w-3" /> Viền vàng = Máy trích
+            <h2 className="text-base font-extrabold text-[#17112B]">Kỹ năng</h2>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#7F7996]">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 font-medium text-amber-800">
+                <Sparkles className="h-3 w-3" /> Viền vàng = AI trích xuất
               </span>
-              <span className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-slate-700">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#E2DDF4] bg-white px-2 py-0.5 font-medium text-[#4E4866]">
                 Viền trắng = Nhập tay
               </span>
             </p>
@@ -700,7 +769,7 @@ export function CandidateCvPage() {
             type="button"
             disabled={savingSection === 'skills'}
             onClick={() => handleSaveSection('skills')}
-            className="rounded-xl border border-slate-300 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            className="rounded-xl border border-[#E2DDF4] bg-white px-3.5 py-2 text-xs font-bold text-[#4E4866] hover:border-[#C9B9FF] hover:bg-[#F4F1FF] hover:text-[#5B35F5] disabled:opacity-60"
           >
             {savingSection === 'skills' ? 'Đang lưu...' : 'Lưu kỹ năng'}
           </button>
@@ -708,7 +777,7 @@ export function CandidateCvPage() {
 
         <div className="mt-4 flex flex-wrap gap-2.5">
           {skills.length === 0 ? (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-[#7F7996]">
               Chưa có kỹ năng nào. Thêm kỹ năng ở bên dưới trước khi xác nhận hồ sơ.
             </p>
           ) : (
@@ -718,10 +787,10 @@ export function CandidateCvPage() {
                 className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${
                   skill.source === 'EXTRACTED'
                     ? 'border-amber-300 bg-amber-50/70'
-                    : 'border-slate-300 bg-white'
+                    : 'border-[#E2DDF4] bg-[#FAF9FE]'
                 }`}
               >
-                <span className="font-medium text-slate-900">{skill.name}</span>
+                <span className="font-bold text-[#17112B]">{skill.name}</span>
                 <select
                   aria-label={`Mức độ ${skill.name}`}
                   value={skill.level}
@@ -735,7 +804,7 @@ export function CandidateCvPage() {
                       )
                     );
                   }}
-                  className="rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-xs"
+                  className="rounded-lg border border-[#E2DDF4] bg-white px-2 py-0.5 text-xs font-medium text-[#3C3554]"
                 >
                   {[1, 2, 3, 4, 5].map((lv) => (
                     <option key={lv} value={lv}>
@@ -743,8 +812,8 @@ export function CandidateCvPage() {
                     </option>
                   ))}
                 </select>
-                <span className="text-[11px] text-slate-500">
-                  {skill.source === 'EXTRACTED' ? 'Máy trích' : 'Nhập tay'}
+                <span className="text-[11px] font-medium text-[#7F7996]">
+                  {skill.source === 'EXTRACTED' ? 'AI trích' : 'Nhập tay'}
                 </span>
                 <button
                   type="button"
@@ -752,7 +821,7 @@ export function CandidateCvPage() {
                     setSkills((prev) => prev.filter((item) => item.localId !== skill.localId))
                   }
                   aria-label={`Xóa kỹ năng ${skill.name}`}
-                  className="text-slate-400 hover:text-rose-600"
+                  className="text-[#8F89A6] hover:text-rose-600"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -761,7 +830,7 @@ export function CandidateCvPage() {
           )}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+        <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[#F2EFFA] pt-4">
           <input
             type="text"
             list="skill-catalog-datalist"
@@ -774,7 +843,7 @@ export function CandidateCvPage() {
               }
             }}
             placeholder="Nhập hoặc chọn kỹ năng (VD: Java, React, SQL...)"
-            className="min-w-56 flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            className="ui-input min-w-56 flex-1 px-3.5 py-2.5 text-sm"
           />
           <datalist id="skill-catalog-datalist">
             {skillCatalog.map((cat) => (
@@ -784,7 +853,7 @@ export function CandidateCvPage() {
           <select
             value={newSkillLevel}
             onChange={(e) => setNewSkillLevel(Number(e.target.value))}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+            className="ui-input w-auto px-3 py-2.5 text-sm"
           >
             {[1, 2, 3, 4, 5].map((lv) => (
               <option key={lv} value={lv}>
@@ -795,7 +864,7 @@ export function CandidateCvPage() {
           <button
             type="button"
             onClick={handleAddSkill}
-            className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#170E30] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#2A185E]"
           >
             <Plus className="h-4 w-4" />
             Thêm
@@ -804,9 +873,9 @@ export function CandidateCvPage() {
       </section>
 
       {/* Khối 3: Kinh nghiệm làm việc */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      <section className="ui-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-slate-900">Kinh nghiệm làm việc</h2>
+          <h2 className="text-base font-extrabold text-[#17112B]">Kinh nghiệm làm việc</h2>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -823,7 +892,7 @@ export function CandidateCvPage() {
                   },
                 ])
               }
-              className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#D7CCFF] bg-[#F4F1FF] px-3.5 py-2 text-xs font-bold text-[#5B35F5] hover:bg-[#EAE4FF]"
             >
               <Plus className="h-3.5 w-3.5" />
               Nhập tay thêm
@@ -832,7 +901,7 @@ export function CandidateCvPage() {
               type="button"
               disabled={savingSection === 'experiences'}
               onClick={() => handleSaveSection('experiences')}
-              className="rounded-xl border border-slate-300 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              className="rounded-xl border border-[#E2DDF4] bg-white px-3.5 py-2 text-xs font-bold text-[#4E4866] hover:border-[#C9B9FF] hover:bg-[#F4F1FF] hover:text-[#5B35F5] disabled:opacity-60"
             >
               {savingSection === 'experiences' ? 'Đang lưu...' : 'Lưu kinh nghiệm'}
             </button>
@@ -841,12 +910,15 @@ export function CandidateCvPage() {
 
         <div className="mt-4 space-y-4">
           {experiences.length === 0 ? (
-            <p className="text-sm text-slate-500">Chưa có kinh nghiệm làm việc.</p>
+            <p className="text-sm text-[#7F7996]">Chưa có kinh nghiệm làm việc.</p>
           ) : (
             experiences.map((exp, idx) => (
-              <div key={exp.localId} className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+              <div
+                key={exp.localId}
+                className="rounded-2xl border border-[#EAE6F7] bg-[#FAF9FE] p-4"
+              >
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#6D4AFF]">
                     Kinh nghiệm #{idx + 1}
                   </span>
                   <button
@@ -854,7 +926,7 @@ export function CandidateCvPage() {
                     onClick={() =>
                       setExperiences((prev) => prev.filter((item) => item.localId !== exp.localId))
                     }
-                    className="text-xs font-medium text-rose-600 hover:underline"
+                    className="text-xs font-semibold text-rose-600 hover:underline"
                   >
                     Xóa mục này
                   </button>
@@ -871,7 +943,7 @@ export function CandidateCvPage() {
                         )
                       )
                     }
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="ui-input px-3.5 py-2 text-sm"
                   />
                   <input
                     type="text"
@@ -884,10 +956,10 @@ export function CandidateCvPage() {
                         )
                       )
                     }
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="ui-input px-3.5 py-2 text-sm"
                   />
                   <div>
-                    <label className="mb-1 block text-xs text-slate-500">Từ ngày *</label>
+                    <label className="mb-1 block text-xs font-medium text-[#6E6887]">Từ ngày *</label>
                     <input
                       type="date"
                       value={exp.startDate}
@@ -898,11 +970,11 @@ export function CandidateCvPage() {
                           )
                         )
                       }
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                      className="ui-input px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs text-slate-500">
+                    <label className="mb-1 block text-xs font-medium text-[#6E6887]">
                       Đến ngày (để trống nếu đang làm)
                     </label>
                     <input
@@ -915,7 +987,7 @@ export function CandidateCvPage() {
                           )
                         )
                       }
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                      className="ui-input px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -930,7 +1002,7 @@ export function CandidateCvPage() {
                       )
                     )
                   }
-                  className="mt-3 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className="ui-input mt-3 px-3.5 py-2 text-sm"
                 />
               </div>
             ))
@@ -939,9 +1011,9 @@ export function CandidateCvPage() {
       </section>
 
       {/* Khối 4: Học vấn */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      <section className="ui-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-slate-900">Học vấn</h2>
+          <h2 className="text-base font-extrabold text-[#17112B]">Học vấn</h2>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -958,7 +1030,7 @@ export function CandidateCvPage() {
                   },
                 ])
               }
-              className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#D7CCFF] bg-[#F4F1FF] px-3.5 py-2 text-xs font-bold text-[#5B35F5] hover:bg-[#EAE4FF]"
             >
               <Plus className="h-3.5 w-3.5" />
               Nhập tay thêm
@@ -967,7 +1039,7 @@ export function CandidateCvPage() {
               type="button"
               disabled={savingSection === 'educations'}
               onClick={() => handleSaveSection('educations')}
-              className="rounded-xl border border-slate-300 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              className="rounded-xl border border-[#E2DDF4] bg-white px-3.5 py-2 text-xs font-bold text-[#4E4866] hover:border-[#C9B9FF] hover:bg-[#F4F1FF] hover:text-[#5B35F5] disabled:opacity-60"
             >
               {savingSection === 'educations' ? 'Đang lưu...' : 'Lưu học vấn'}
             </button>
@@ -976,12 +1048,15 @@ export function CandidateCvPage() {
 
         <div className="mt-4 space-y-4">
           {educations.length === 0 ? (
-            <p className="text-sm text-slate-500">Chưa có thông tin học vấn.</p>
+            <p className="text-sm text-[#7F7996]">Chưa có thông tin học vấn.</p>
           ) : (
             educations.map((edu, idx) => (
-              <div key={edu.localId} className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
+              <div
+                key={edu.localId}
+                className="rounded-2xl border border-[#EAE6F7] bg-[#FAF9FE] p-4"
+              >
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#6D4AFF]">
                     Học vấn #{idx + 1}
                   </span>
                   <button
@@ -989,7 +1064,7 @@ export function CandidateCvPage() {
                     onClick={() =>
                       setEducations((prev) => prev.filter((item) => item.localId !== edu.localId))
                     }
-                    className="text-xs font-medium text-rose-600 hover:underline"
+                    className="text-xs font-semibold text-rose-600 hover:underline"
                   >
                     Xóa mục này
                   </button>
@@ -1006,7 +1081,7 @@ export function CandidateCvPage() {
                         )
                       )
                     }
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="ui-input px-3.5 py-2 text-sm"
                   />
                   <input
                     type="text"
@@ -1019,7 +1094,7 @@ export function CandidateCvPage() {
                         )
                       )
                     }
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="ui-input px-3.5 py-2 text-sm"
                   />
                   <input
                     type="text"
@@ -1032,12 +1107,12 @@ export function CandidateCvPage() {
                         )
                       )
                     }
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                    className="ui-input px-3.5 py-2 text-sm"
                   />
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs text-slate-500">Từ ngày</label>
+                    <label className="mb-1 block text-xs font-medium text-[#6E6887]">Từ ngày</label>
                     <input
                       type="date"
                       value={edu.startDate}
@@ -1048,11 +1123,11 @@ export function CandidateCvPage() {
                           )
                         )
                       }
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                      className="ui-input px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs text-slate-500">Đến ngày</label>
+                    <label className="mb-1 block text-xs font-medium text-[#6E6887]">Đến ngày</label>
                     <input
                       type="date"
                       value={edu.endDate}
@@ -1063,7 +1138,7 @@ export function CandidateCvPage() {
                           )
                         )
                       }
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                      className="ui-input px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -1074,16 +1149,17 @@ export function CandidateCvPage() {
       </section>
 
       {/* Thanh xác nhận hồ sơ */}
-      <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-indigo-200 bg-white/95 p-4 shadow-lg backdrop-blur">
-        <div className="text-sm text-slate-600">
-          Cần ít nhất <strong>1 CV</strong> và <strong>1 kỹ năng</strong> để xác nhận hồ sơ và nhận
-          gợi ý việc làm (BR-03).
+      <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#C9B9FF] bg-white/95 p-4 shadow-xl shadow-[#1C113D]/10 backdrop-blur-md">
+        <div className="text-sm text-[#4E4866]">
+          Cần ít nhất <strong className="text-[#17112B]">1 CV</strong> và{' '}
+          <strong className="text-[#17112B]">1 kỹ năng</strong> để xác nhận hồ sơ và kích hoạt gợi ý
+          việc làm AI.
         </div>
         <button
           type="button"
           disabled={confirming || cvs.length === 0}
           onClick={handleConfirmProfile}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="ui-btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"
         >
           <CheckCircle2 className="h-4 w-4" />
           {confirming ? 'Đang xác nhận...' : 'Xác nhận hồ sơ'}
