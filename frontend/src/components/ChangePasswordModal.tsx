@@ -4,6 +4,7 @@ import { ApiClientError, apiClient } from '../lib/apiClient';
 import { useToast } from '../contexts/toastContext';
 import type { MessageResponse } from '../types/api';
 import { Modal } from './UiPrimitives';
+import { PasswordInput } from './AuthSplitLayout';
 
 export function ChangePasswordModal({
   open,
@@ -72,38 +73,32 @@ export function ChangePasswordModal({
           <label className="mb-1.5 block text-sm font-semibold text-[#3C3554]">
             Mật khẩu hiện tại
           </label>
-          <input
-            type="password"
+          <PasswordInput
             required
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
-            className="ui-input px-3.5 py-2.5 text-sm"
           />
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-semibold text-[#3C3554]">
             Mật khẩu mới (tối thiểu 8 ký tự)
           </label>
-          <input
-            type="password"
+          <PasswordInput
             required
             minLength={8}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            className="ui-input px-3.5 py-2.5 text-sm"
           />
         </div>
         <div>
           <label className="mb-1.5 block text-sm font-semibold text-[#3C3554]">
             Xác nhận mật khẩu mới
           </label>
-          <input
-            type="password"
+          <PasswordInput
             required
             minLength={8}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="ui-input px-3.5 py-2.5 text-sm"
           />
         </div>
         <div className="flex justify-end gap-2.5 pt-2">

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LogIn } from 'lucide-react';
+import { LogIn, Sparkles } from 'lucide-react';
 import { ApiClientError, apiClient } from '../../lib/apiClient';
 import { getHomePathForRole, useAuth } from '../../contexts/authContext';
 import { useToast } from '../../contexts/toastContext';
+import { AuthSplitLayout, PasswordInput } from '../../components/AuthSplitLayout';
 import type { MessageResponse } from '../../types/api';
 
 export function LoginPage() {
@@ -68,23 +69,28 @@ export function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md py-8">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="text-2xl font-bold text-slate-900">Đăng nhập</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Dùng chung cho Ứng viên, Nhà tuyển dụng và Quản trị viên.
+    <AuthSplitLayout badgeText="Chào mừng đến TuyểnDụngAI">
+      <div>
+        <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F4F1FF] text-[#6D4AFF]">
+          <Sparkles className="h-5 w-5" />
+        </div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#17112B] sm:text-3xl">
+          Chào mừng trở lại
+        </h1>
+        <p className="mt-1.5 text-sm text-[#6E6887]">
+          Đăng nhập bằng tài khoản Ứng viên, Nhà tuyển dụng hoặc Quản trị viên.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-7 space-y-4">
           {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               <p>{error}</p>
               {needsVerify && (
                 <button
                   type="button"
                   disabled={resending}
                   onClick={handleResendVerification}
-                  className="mt-2 font-semibold text-indigo-700 underline hover:text-indigo-900"
+                  className="mt-2 font-semibold text-[#5B35F5] underline hover:text-[#4A28CC]"
                 >
                   {resending ? 'Đang gửi...' : 'Gửi lại email xác thực'}
                 </button>
@@ -93,52 +99,60 @@ export function LoginPage() {
           )}
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Email</label>
+            <label htmlFor="login-email" className="mb-1.5 block text-sm font-semibold text-[#3C3554]">
+              Email
+            </label>
             <input
+              id="login-email"
               type="email"
               required
+              autoComplete="email"
               placeholder="ban@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="ui-input px-3.5 py-2.5 text-sm"
             />
           </div>
 
           <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label className="block text-sm font-medium text-slate-700">Mật khẩu</label>
-              <Link to="/forgot-password" className="text-xs font-medium text-indigo-600 hover:underline">
+            <div className="mb-1.5 flex items-center justify-between">
+              <label htmlFor="login-password" className="block text-sm font-semibold text-[#3C3554]">
+                Mật khẩu
+              </label>
+              <Link
+                to="/forgot-password"
+                className="text-xs font-semibold text-[#6D4AFF] hover:text-[#4A28CC] hover:underline"
+              >
                 Quên mật khẩu?
               </Link>
             </div>
-            <input
-              type="password"
+            <PasswordInput
+              id="login-password"
               required
-              placeholder="Nhập mật khẩu"
+              autoComplete="current-password"
+              placeholder="Nhập mật khẩu của bạn"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="ui-btn-primary mt-2 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold disabled:opacity-60"
           >
             <LogIn className="h-4 w-4" />
             {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-slate-600">
+        <p className="mt-6 text-center text-sm text-[#6E6887]">
           Chưa có tài khoản?{' '}
-          <Link to="/register" className="font-semibold text-indigo-600 hover:underline">
+          <Link to="/register" className="font-bold text-[#6D4AFF] hover:text-[#4A28CC] hover:underline">
             Đăng ký ngay
           </Link>
         </p>
       </div>
-    </div>
+    </AuthSplitLayout>
   );
 }
-
