@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -23,7 +24,19 @@ AI_DIR = Path(__file__).resolve().parents[1]
 ROOT = AI_DIR.parent
 OUT_DIR = AI_DIR / "data" / "eval-real"
 CV_DIR = ROOT / "db" / "data" / "data" / "cv"
-PSQL = r"C:\Program Files\PostgreSQL\17\bin\psql.exe"
+
+
+def resolve_psql() -> str:
+    on_path = shutil.which("psql")
+    if on_path:
+        return on_path
+    found = sorted(Path(r"C:\Program Files\PostgreSQL").glob("*/bin/psql.exe"), reverse=True)
+    if found:
+        return str(found[0])
+    return r"C:\Program Files\PostgreSQL\17\bin\psql.exe"
+
+
+PSQL = resolve_psql()
 
 
 def load_env() -> dict[str, str]:

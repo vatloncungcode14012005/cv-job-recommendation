@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import unicodedata
@@ -25,7 +26,19 @@ from pathlib import Path
 AI_DIR = Path(__file__).resolve().parents[1]
 ROOT = AI_DIR.parent
 DATA = AI_DIR / "data" / "eval-real"
-PSQL = r"C:\Program Files\PostgreSQL\17\bin\psql.exe"
+
+
+def resolve_psql() -> str:
+    on_path = shutil.which("psql")
+    if on_path:
+        return on_path
+    found = sorted(Path(r"C:\Program Files\PostgreSQL").glob("*/bin/psql.exe"), reverse=True)
+    if found:
+        return str(found[0])
+    return r"C:\Program Files\PostgreSQL\17\bin\psql.exe"
+
+
+PSQL = resolve_psql()
 
 NEGATION_CUES = (
     "khong biet", "chua tung dung", "chua tung su dung", "chua su dung",

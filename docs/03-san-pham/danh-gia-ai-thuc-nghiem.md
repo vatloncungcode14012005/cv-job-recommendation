@@ -51,12 +51,9 @@ không đo mức "hiểu" ngữ nghĩa. Nhóm cần soi lại ngẫu nhiên 20�
 
 F1 theo mức chất lượng CV: `chuẩn` 0.9879 · `lỗi định dạng` 0.9616 · `thiếu kỹ năng` 0.9776.
 
-Số trên là **sau khi sửa bộ tách tên kỹ năng** (xem mục 6). Trước khi sửa, precision toàn bộ chỉ 0.3787.
+Số trên là **sau khi sửa bộ tách tên kỹ năng** (xem mục 6). Trước khi sửa, precision toàn bộ chỉ `0.3787` (F1 `0.5451`).
 
-Nhận xét: bộ trích xuất đạt NFR-03 khi chỉ tính kỹ năng đã khớp danh mục (đây là dữ liệu thực sự
-lưu vào `ky_nang_ung_vien`). Điểm yếu là sinh thêm nhiều "tên rác" — mẩu câu bị cắt sai
-(ví dụ "Excep", "tion Handling", "2025 – 05") — làm precision toàn bộ chỉ còn 0.38. Nên sửa
-bộ tách tên kỹ năng để giảm rác này.
+Nhận xét: bộ trích xuất đạt vượt mức `NFR-03` (≥ 80%) ở cấp khớp danh mục (`0.9801` — đây là dữ liệu chuẩn hóa lưu vào `ky_nang_ung_vien`). Sau khi cải tiến bộ tách tên kỹ năng trong `cv_analysis.py`, precision toàn bộ đã tăng từ `0.3787` lên **`0.6154`** (F1 `0.7538`); phần chưa khớp danh mục còn lại chủ yếu là công cụ thật chưa có trong `danh_muc` (`Jira`, `Draw.io`, `Jest`, `Vite`…).
 
 ## 4. Chất lượng xếp hạng gợi ý (K = 10)
 
@@ -121,31 +118,13 @@ Kết quả ghi vào `ai-service/data/eval-real/` (bị git bỏ qua): `cv_data.
    - Tách thêm theo liên từ tiếng Việt `và` / `hoặc` / `hay`.
    - Kết quả: precision toàn bộ 0.3787 → **0.6154**, F1 toàn bộ 0.5451 → **0.7538**; F1 khớp danh mục gần như không đổi (0.9831 → 0.9801). 82/82 pytest pass.
    - Phần còn lại của precision toàn bộ 0.62 là công cụ thật nhưng chưa có trong danh mục (`Jira`, `Draw.io`, `Jest`, `Vite`…). Muốn cao hơn thì phải bổ sung các mục này vào bảng `danh_muc`.
-3. Cân nhắc đổi trọng số mặc định sang bộ tốt nhất trên dữ liệu thật (việc này cần người dùng quyết định, M15/M46).
+3. ~~Cân nhắc đổi trọng số mặc định sang bộ tốt nhất trên dữ liệu thật~~ **đã chốt ngày 2026-12-12**: trọng số mặc định mới `0.60 / 0.40 / 0.00` và hạ ngưỡng BR-09 xuống `40%` (xem mục 4).
 
 ---
 
-## Phụ lục: Dữ liệu CV mẫu không đưa lên GitHub
+## Phụ lục: Nguồn dữ liệu 27 CV mẫu (`db/data/data/cv/`)
 
-Ngày 2026-12-12, thư mục `db/data/data/cv/` (27 tệp PDF) được giữ ở local,
-không đưa vào kho GitHub công khai. Nội dung đã kiểm tra:
+Ngày 2026-12-12, sau khi người dùng xác nhận đã xin phép chủ CV, thư mục `db/data/data/cv/` (27 tệp PDF thuộc 7 nhóm nghề × 3 dạng: chuẩn, lỗi định dạng, thiếu kỹ năng) đã được đưa vào nhánh `ai/trong-so-nguong-seed` để các thành viên có thể chạy tái lập `seed-cv-27.ps1` và `ai-service/experiment/`.
 
-- Đọc được bằng công cụ phân tích PDF: không có số điện thoại, không có email.
-  Địa chỉ chỉ ghi tên tỉnh/thành phố (`TP. Hồ Chí Minh`, `Hà Nội`), không ghi địa chỉ cụ thể.
-- Tên người vẫn nằm trong tên tệp và trong nội dung CV, nên vẫn là thông tin nhận dạng cá nhân.
-- Hệ thống cũng không lưu dữ liệu này: hồ sơ thử `cv01@test.local`..`cv27@test.local` dùng
-  số điện thoại `0900000000`, tên người lấy từ tên tệp chỉ để hiển thị.
-
-Vì vậy người khác không chạy lại được `seed-cv-27.ps1` nếu không có 27 tệp này.
-Muốn chia sẻ cho cả nhóm cần: (1) xin phép người có CV, hoặc tự tạo 27 CV giả
-đủ ba dạng (chuẩn, lỗi định dạng, thiếu kỹ năng), rồi nạp qua chính script đó.
-
-### Cập nhật 2026-12-12: đã đưa 27 CV lên nhánh ai/trong-so-nguong-seed
-
-Người dùng xác nhận đã xin phép chủ CV. Thư mục `db/data/data/cv/` được bỏ khỏi `.gitignore`
-và đưa lên GitHub cùng nhánh gợi ý.
-
-Trước khi đưa lên đã quét 27 tệp bằng PyMuPDF, chỉ đếm không in nội dung:
-26 email, 24 số điện thoại, 2 đường dẫn mạng xã hội, 0 chuỗi 9 hoặc 12 chữ số.
-Số điện thoại và email trong CV vẫn là dữ liệu thật của từng người; việc chia sẻ
-dựa trên xác nhận của người dùng, không phải của nhóm phát triển hệ thống.
+- Khi nạp thử vào hệ thống (`cv01@test.local`..`cv27@test.local`), script seed dùng SĐT giả `0900000000` và chỉ lấy tên người từ tên tệp để hiển thị.
+- Quét 27 tệp PDF bằng PyMuPDF trước khi đưa lên kho lưu trữ (chỉ đếm, không in nội dung): ghi nhận `26` địa chỉ email, `24` số điện thoại, `2` liên kết mạng xã hội và `0` chuỗi 9/12 chữ số (CCCD). Việc chia sẻ nội bộ dựa trên xác nhận đã xin phép chủ CV của người dùng; nếu công khai kho GitHub cần ẩn danh email/SĐT theo NFR-06.

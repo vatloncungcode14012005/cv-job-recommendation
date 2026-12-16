@@ -22,6 +22,7 @@ import json
 import math
 import os
 import random
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -31,7 +32,19 @@ import httpx
 AI_DIR = Path(__file__).resolve().parents[1]
 ROOT = AI_DIR.parent
 DATA = AI_DIR / "data" / "eval-real"
-PSQL = r"C:\Program Files\PostgreSQL\17\bin\psql.exe"
+
+
+def resolve_psql() -> str:
+    on_path = shutil.which("psql")
+    if on_path:
+        return on_path
+    found = sorted(Path(r"C:\Program Files\PostgreSQL").glob("*/bin/psql.exe"), reverse=True)
+    if found:
+        return str(found[0])
+    return r"C:\Program Files\PostgreSQL\17\bin\psql.exe"
+
+
+PSQL = resolve_psql()
 SEED = 46
 AS_OF = "2026-12-12"
 

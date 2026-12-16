@@ -1,4 +1,4 @@
-# seed-cv-27.ps1
+﻿# seed-cv-27.ps1
 # Nap lai 27 CV mau vao he thong qua API that, khong chen thang vao CSDL:
 #   dang ky -> xac thuc email -> dang nhap -> tao ho so -> tai CV -> trich xuat
 #   -> xac nhan ho so -> xin goi y viec lam.
@@ -124,7 +124,14 @@ if ($Reset) {
             if ($line -match '^\s*DB_PASSWORD\s*=\s*(.+)$') { $dbPass = $Matches[1].Trim() }
         }
     }
-    $psql = 'C:\Program Files\PostgreSQL\17\bin\psql.exe'
+    $psqlCmd = Get-Command psql -ErrorAction SilentlyContinue
+    if ($psqlCmd) {
+        $psql = $psqlCmd.Source
+    } else {
+        $psqlFound = Get-ChildItem -Path 'C:\Program Files\PostgreSQL\*\bin\psql.exe' -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending | Select-Object -First 1
+        $psql = if ($psqlFound) { $psqlFound.FullName } else { 'C:\Program Files\PostgreSQL\17\bin\psql.exe' }
+    }
     if (-not (Test-Path $psql)) { throw "Khong tim thay psql tai $psql" }
     $env:PGPASSWORD = $dbPass
 

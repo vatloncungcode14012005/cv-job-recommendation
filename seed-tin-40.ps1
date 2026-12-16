@@ -39,7 +39,14 @@ $dbUser = if ($cauHinh['DB_USER']) { $cauHinh['DB_USER'] } else { 'postgres' }
 $dbPass = if ($cauHinh['DB_PASSWORD']) { $cauHinh['DB_PASSWORD'] } else { '' }
 $adminEmail = if ($cauHinh['ADMIN_EMAIL']) { $cauHinh['ADMIN_EMAIL'] } else { 'admin@tuyendung.local' }
 $adminPass = $cauHinh['ADMIN_PASSWORD']
-$psql = 'C:\Program Files\PostgreSQL\17\bin\psql.exe'
+$psqlCmd = Get-Command psql -ErrorAction SilentlyContinue
+if ($psqlCmd) {
+    $psql = $psqlCmd.Source
+} else {
+    $psqlFound = Get-ChildItem -Path 'C:\Program Files\PostgreSQL\*\bin\psql.exe' -ErrorAction SilentlyContinue |
+        Sort-Object FullName -Descending | Select-Object -First 1
+    $psql = if ($psqlFound) { $psqlFound.FullName } else { 'C:\Program Files\PostgreSQL\17\bin\psql.exe' }
+}
 
 # ---------- tien ich goi API ----------
 $workDir = Join-Path $env:TEMP ('seed-tin-40-' + [guid]::NewGuid().ToString('N'))
