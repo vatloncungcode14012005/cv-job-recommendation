@@ -32,7 +32,7 @@ import type {
   PageResponse,
   UpdateApplicationStatusResponse,
 } from '../../types/api';
-import { LoadingSpinner, Modal, Pagination, StatusBadge } from '../../components/UiPrimitives';
+import { LoadingSpinner, Modal, PageHeader, Pagination, StatusBadge } from '../../components/UiPrimitives';
 
 export function EmployerJobsAndApplicationsPage() {
   const [searchParams] = useSearchParams();
@@ -218,38 +218,35 @@ export function EmployerJobsAndApplicationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Tin tuyển dụng &amp; Hồ sơ ứng tuyển (M-N2)
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Chọn tin để xem danh sách hồ sơ xếp giảm dần theo điểm tương thích và xử lý từng ứng
-            viên.
-          </p>
-        </div>
-
-        <Link
-          to="/employer/jobs/new"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
-        >
-          <PlusCircle className="h-4 w-4" />
-          Đăng tin mới (M-N1)
-        </Link>
-      </div>
+      <PageHeader
+        title="Tin tuyển dụng &"
+        highlight="Hồ sơ ứng tuyển"
+        subtitle="Chọn tin để xem danh sách hồ sơ xếp giảm dần theo điểm tương thích và xử lý từng ứng viên."
+        actions={
+          <Link
+            to="/employer/jobs/new"
+            className="ui-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold"
+          >
+            <PlusCircle className="h-4 w-4" />
+            Đăng tin mới
+          </Link>
+        }
+      />
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Cột trái: Danh sách tin của công ty */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
+        <section className="ui-card p-5 lg:col-span-5">
           <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Briefcase className="h-4 w-4 text-indigo-600" />
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-[#17112B]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F4F1FF] text-[#6D4AFF]">
+                <Briefcase className="h-4 w-4" />
+              </span>
               Danh sách tin ({jobsPage?.totalItems ?? 0})
             </h2>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+              className="ui-input w-auto px-3 py-1.5 text-xs font-medium"
             >
               <option value="">Tất cả trạng thái</option>
               {(Object.keys(JOB_STATUS_META) as JobStatus[]).map((st) => (
@@ -263,9 +260,12 @@ export function EmployerJobsAndApplicationsPage() {
           {loadingJobs ? (
             <LoadingSpinner label="Đang tải danh sách tin..." />
           ) : !jobsPage || jobsPage.items.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-sm text-slate-500">
+            <div className="rounded-2xl border border-dashed border-[#D7CCFF] bg-[#FAF9FE] py-10 text-center text-sm text-[#6E6887]">
               <p>Chưa có tin tuyển dụng nào.</p>
-              <Link to="/employer/jobs/new" className="mt-2 inline-block font-semibold text-indigo-600 underline">
+              <Link
+                to="/employer/jobs/new"
+                className="mt-2 inline-block font-bold text-[#6D4AFF] hover:underline"
+              >
                 Thiết lập công ty &amp; tạo tin đầu tiên →
               </Link>
             </div>
@@ -277,30 +277,33 @@ export function EmployerJobsAndApplicationsPage() {
                 return (
                   <div
                     key={job.jobId}
-                    className={`rounded-xl border p-4 transition ${
+                    className={`rounded-2xl border p-4 transition ${
                       isSelected
-                        ? 'border-indigo-500 bg-indigo-50/40 ring-2 ring-indigo-500/15'
-                        : 'border-slate-200 hover:border-slate-300'
+                        ? 'border-[#6D4AFF] bg-[#FAF8FF] ring-2 ring-[#6D4AFF]/15'
+                        : 'border-[#EAE6F7] bg-white hover:border-[#D7CCFF]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => setSelectedJob(job)}
-                        className="text-left text-sm font-bold text-slate-900 hover:text-indigo-600"
+                        className="text-left text-sm font-bold text-[#17112B] hover:text-[#6D4AFF]"
                       >
                         {job.title}
                       </button>
                       <StatusBadge label={statusMeta.label} className={statusMeta.className} />
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-slate-500">
-                      <span>{job.applicationCount} hồ sơ ứng tuyển</span>
+                    <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-[#6E6887]">
+                      <span className="font-medium text-[#4E4866]">
+                        {job.applicationCount} hồ sơ ứng tuyển
+                      </span>
+                      <span>·</span>
                       <span>Hạn: {formatDate(job.deadline)}</span>
                     </div>
 
                     {job.status === 'REJECTED' && job.rejectReason && (
-                      <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs text-rose-800">
+                      <div className="mt-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
                         {formatMsg11(job.rejectReason)}
                       </div>
                     )}
@@ -309,7 +312,7 @@ export function EmployerJobsAndApplicationsPage() {
                       {(job.status === 'DRAFT' || job.status === 'REJECTED') && (
                         <Link
                           to={`/employer/jobs/${job.jobId}/edit`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          className="inline-flex items-center gap-1 rounded-xl border border-[#E2DDF4] bg-white px-3 py-1.5 text-xs font-semibold text-[#4E4866] hover:border-[#C9B9FF] hover:bg-[#F4F1FF] hover:text-[#5B35F5]"
                         >
                           <Edit3 className="h-3 w-3" />
                           Sửa / Gửi duyệt
@@ -319,15 +322,15 @@ export function EmployerJobsAndApplicationsPage() {
                         <>
                           <Link
                             to={`/employer/jobs/${job.jobId}/suggestions`}
-                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700"
+                            className="ui-btn-primary inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold"
                           >
                             <Sparkles className="h-3 w-3" />
-                            Ứng viên gợi ý (M-N3)
+                            Ứng viên gợi ý
                           </Link>
                           <button
                             type="button"
                             onClick={() => handleCloseJob(job.jobId)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100"
+                            className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
                           >
                             <Lock className="h-3 w-3" />
                             Đóng tin
@@ -350,30 +353,34 @@ export function EmployerJobsAndApplicationsPage() {
         </section>
 
         {/* Cột phải: Bảng hồ sơ ứng tuyển của tin đang chọn */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-7">
+        <section className="ui-card p-5 lg:col-span-7">
           {!selectedJob ? (
-            <div className="py-16 text-center text-sm text-slate-500">
+            <div className="py-16 text-center text-sm text-[#7F7996]">
               Chọn một tin bên trái để xem hồ sơ ứng tuyển.
             </div>
           ) : (
             <>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#F2EFFA] pb-3.5">
                 <div>
-                  <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-                    <Users className="h-4 w-4 text-indigo-600" />
+                  <h2 className="flex items-center gap-2 text-base font-extrabold text-[#17112B]">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F4F1FF] text-[#6D4AFF]">
+                      <Users className="h-4 w-4" />
+                    </span>
                     Hồ sơ ứng tuyển: {selectedJob.title}
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-[#6E6887]">
                     {labelWorkType(selectedJob.workType)} ·{' '}
-                    {formatSalary(selectedJob.salaryMin, selectedJob.salaryMax)}
+                    <span className="font-semibold text-[#5B35F5]">
+                      {formatSalary(selectedJob.salaryMin, selectedJob.salaryMax)}
+                    </span>
                   </p>
                 </div>
                 {selectedJob.status === 'APPROVED' && (
                   <Link
                     to={`/employer/jobs/${selectedJob.jobId}/suggestions`}
-                    className="text-xs font-semibold text-indigo-600 hover:underline"
+                    className="rounded-xl border border-[#D7CCFF] bg-[#F4F1FF] px-3 py-1.5 text-xs font-bold text-[#5B35F5] hover:bg-[#EAE4FF]"
                   >
-                    Xem ứng viên gợi ý (M-N3) →
+                    Xem ứng viên gợi ý →
                   </Link>
                 )}
               </div>
@@ -381,55 +388,55 @@ export function EmployerJobsAndApplicationsPage() {
               {loadingApps ? (
                 <LoadingSpinner label="Đang tải hồ sơ ứng tuyển..." />
               ) : !appsPage || appsPage.items.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 py-12 text-center text-sm text-slate-500">
+                <div className="rounded-2xl border border-dashed border-[#D7CCFF] bg-[#FAF9FE] py-12 text-center text-sm text-[#6E6887]">
                   Chưa có ứng viên nào nộp hồ sơ vào tin này.
                 </div>
               ) : (
                 <>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                      <thead className="border-b border-[#EAE6F7] bg-[#FAF9FE] text-xs font-bold uppercase text-[#6E6887]">
                         <tr>
-                          <th className="py-2.5 pr-3">Ứng viên</th>
-                          <th className="px-3 py-2.5">Điểm</th>
-                          <th className="px-3 py-2.5">Trạng thái</th>
-                          <th className="px-3 py-2.5">Ngày nộp</th>
-                          <th className="py-2.5 pl-3 text-right">Thao tác</th>
+                          <th className="rounded-l-xl px-3 py-3">Ứng viên</th>
+                          <th className="px-3 py-3">Điểm</th>
+                          <th className="px-3 py-3">Trạng thái</th>
+                          <th className="px-3 py-3">Ngày nộp</th>
+                          <th className="rounded-r-xl px-3 py-3 text-right">Thao tác</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-[#F2EFFA]">
                         {appsPage.items.map((app) => {
                           const meta = APPLICATION_STATUS_META[app.status];
                           return (
-                            <tr key={app.applicationId} className="hover:bg-slate-50">
-                              <td className="py-3 pr-3">
-                                <div className="font-semibold text-slate-900">{app.fullName}</div>
-                                <div className="text-xs text-slate-500">
+                            <tr key={app.applicationId} className="hover:bg-[#FAF9FE]">
+                              <td className="px-3 py-3.5">
+                                <div className="font-bold text-[#17112B]">{app.fullName}</div>
+                                <div className="text-xs text-[#7F7996]">
                                   {app.desiredPosition ?? '—'}
                                 </div>
                               </td>
-                              <td className="px-3 py-3">
+                              <td className="px-3 py-3.5">
                                 {app.matchScore != null ? (
-                                  <span className="rounded-lg bg-indigo-50 px-2 py-1 text-xs font-bold text-indigo-700">
+                                  <span className="rounded-full bg-[#F4F1FF] px-2.5 py-1 text-xs font-extrabold text-[#5B35F5] ring-1 ring-[#D7CCFF]">
                                     {Math.round(app.matchScore)}%
                                   </span>
                                 ) : (
-                                  <span className="text-xs text-slate-400">Chưa chấm</span>
+                                  <span className="text-xs text-[#9690AD]">Chưa chấm</span>
                                 )}
                               </td>
-                              <td className="px-3 py-3">
+                              <td className="px-3 py-3.5">
                                 <StatusBadge label={meta.label} className={meta.className} />
                               </td>
-                              <td className="px-3 py-3 text-xs text-slate-500">
+                              <td className="px-3 py-3.5 text-xs text-[#6E6887]">
                                 {formatDateTime(app.appliedAt)}
                               </td>
-                              <td className="py-3 pl-3 text-right">
+                              <td className="px-3 py-3.5 text-right">
                                 <button
                                   type="button"
                                   onClick={() =>
                                     openApplicationDetail(selectedJob.jobId, app.applicationId)
                                   }
-                                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                                  className="inline-flex items-center gap-1 rounded-xl border border-[#D7CCFF] bg-[#F4F1FF] px-3 py-1.5 text-xs font-bold text-[#5B35F5] hover:bg-[#EAE4FF]"
                                 >
                                   <Eye className="h-3.5 w-3.5" />
                                   Mở hồ sơ
@@ -455,7 +462,7 @@ export function EmployerJobsAndApplicationsPage() {
         </section>
       </div>
 
-      {/* Modal chi tiết hồ sơ ứng tuyển & Đổi trạng thái (Bảng 5.20) */}
+      {/* Modal chi tiết hồ sơ ứng tuyển & Đổi trạng thái */}
       <Modal
         open={detailModalOpen}
         title={appDetail ? `Hồ sơ: ${appDetail.candidate.fullName}` : 'Chi tiết hồ sơ ứng tuyển'}
@@ -467,16 +474,16 @@ export function EmployerJobsAndApplicationsPage() {
         ) : appDetail ? (
           <div className="space-y-5 text-sm">
             {/* Thông tin chung + Điểm */}
-            <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl bg-slate-50 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[#EAE6F7] bg-[#FAF9FE] p-4">
               <div className="space-y-1">
-                <div className="text-base font-bold text-slate-900">
+                <div className="text-base font-extrabold text-[#17112B]">
                   {appDetail.candidate.fullName}
                 </div>
-                <div className="text-xs text-slate-600">
+                <div className="text-xs font-medium text-[#4E4866]">
                   {appDetail.candidate.email}
                   {appDetail.candidate.phone ? ` · ${appDetail.candidate.phone}` : ''}
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-[#7F7996]">
                   Vị trí mong muốn: {appDetail.candidate.desiredPosition ?? '—'} · Địa điểm:{' '}
                   {appDetail.candidate.location ?? '—'}
                 </div>
@@ -487,7 +494,7 @@ export function EmployerJobsAndApplicationsPage() {
                   className={APPLICATION_STATUS_META[appDetail.status].className}
                 />
                 {appDetail.matchScore != null && (
-                  <span className="text-sm font-bold text-indigo-700">
+                  <span className="text-sm font-extrabold text-[#5B35F5]">
                     Điểm lúc nộp: {Math.round(appDetail.matchScore)}%
                   </span>
                 )}
@@ -495,27 +502,31 @@ export function EmployerJobsAndApplicationsPage() {
             </div>
 
             {appDetail.coverLetter && (
-              <div className="rounded-xl border border-slate-200 p-4">
-                <h4 className="mb-1 text-xs font-bold uppercase text-slate-500">Thư giới thiệu</h4>
-                <p className="whitespace-pre-line text-slate-700">{appDetail.coverLetter}</p>
+              <div className="rounded-2xl border border-[#EAE6F7] p-4">
+                <h4 className="mb-1.5 text-xs font-bold uppercase tracking-wider text-[#7F7996]">
+                  Thư giới thiệu
+                </h4>
+                <p className="whitespace-pre-line text-[#4E4866]">{appDetail.coverLetter}</p>
               </div>
             )}
 
-            {/* Tệp CV + Xử lý MSG-13 */}
-            <div className="rounded-xl border border-slate-200 p-4">
-              <h4 className="mb-2 text-xs font-bold uppercase text-slate-500">CV đính kèm</h4>
+            {/* Tệp CV */}
+            <div className="rounded-2xl border border-[#EAE6F7] p-4">
+              <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#7F7996]">
+                CV đính kèm
+              </h4>
               {!appDetail.cv ? (
-                <p className="text-xs text-slate-500">Không có tệp CV đính kèm.</p>
+                <p className="text-xs text-[#7F7996]">Không có tệp CV đính kèm.</p>
               ) : appDetail.cv.fileAvailable ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs text-slate-700">
-                    <strong>{appDetail.cv.fileName}</strong> ({appDetail.cv.fileType} ·{' '}
-                    {appDetail.cv.fileSizeKb ?? 0} KB)
+                  <div className="text-xs text-[#4E4866]">
+                    <strong className="text-[#17112B]">{appDetail.cv.fileName}</strong> (
+                    {appDetail.cv.fileType} · {appDetail.cv.fileSizeKb ?? 0} KB)
                   </div>
                   <button
                     type="button"
                     onClick={handleDownloadCv}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#170E30] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#2A185E]"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Tải CV
@@ -529,15 +540,17 @@ export function EmployerJobsAndApplicationsPage() {
               )}
             </div>
 
-            {/* Kỹ năng / Kinh nghiệm / Học vấn đã trích xuất */}
+            {/* Kỹ năng / Kinh nghiệm / Học vấn */}
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-slate-200 p-4">
-                <h4 className="mb-2 text-xs font-bold uppercase text-slate-500">Kỹ năng</h4>
+              <div className="rounded-2xl border border-[#EAE6F7] p-4">
+                <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#7F7996]">
+                  Kỹ năng
+                </h4>
                 <div className="flex flex-wrap gap-1.5">
                   {appDetail.skills.map((s) => (
                     <span
                       key={s.skillId}
-                      className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs text-slate-800"
+                      className="rounded-lg bg-[#F6F5FB] px-2.5 py-0.5 text-xs font-medium text-[#3C3554]"
                     >
                       {s.name}
                     </span>
@@ -545,15 +558,15 @@ export function EmployerJobsAndApplicationsPage() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 p-4">
-                <h4 className="mb-2 text-xs font-bold uppercase text-slate-500">
+              <div className="rounded-2xl border border-[#EAE6F7] p-4">
+                <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#7F7996]">
                   Khớp / Thiếu với tin
                 </h4>
                 <div className="flex flex-wrap gap-1.5">
                   {appDetail.matchedSkills.map((s) => (
                     <span
                       key={`m-${s}`}
-                      className="rounded-lg bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700"
+                      className="rounded-lg bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700"
                     >
                       ✓ {s}
                     </span>
@@ -561,7 +574,7 @@ export function EmployerJobsAndApplicationsPage() {
                   {appDetail.missingSkills.map((s) => (
                     <span
                       key={`x-${s}`}
-                      className="rounded-lg bg-rose-50 px-2 py-0.5 text-xs text-rose-700"
+                      className="rounded-lg bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700"
                     >
                       + {s}
                     </span>
@@ -571,24 +584,29 @@ export function EmployerJobsAndApplicationsPage() {
             </div>
 
             {appDetail.experiences.length > 0 && (
-              <div className="rounded-xl border border-slate-200 p-4">
-                <h4 className="mb-2 text-xs font-bold uppercase text-slate-500">Kinh nghiệm</h4>
-                <ul className="space-y-2 text-xs text-slate-700">
+              <div className="rounded-2xl border border-[#EAE6F7] p-4">
+                <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#7F7996]">
+                  Kinh nghiệm
+                </h4>
+                <ul className="space-y-2 text-xs text-[#4E4866]">
                   {appDetail.experiences.map((exp) => (
                     <li key={exp.expId}>
-                      <strong>{exp.title}</strong> {exp.company ? `tại ${exp.company}` : ''} (
-                      {formatDate(exp.startDate)} – {exp.endDate ? formatDate(exp.endDate) : 'Hiện tại'})
+                      <strong className="text-[#17112B]">{exp.title}</strong>{' '}
+                      {exp.company ? `tại ${exp.company}` : ''} ({formatDate(exp.startDate)} –{' '}
+                      {exp.endDate ? formatDate(exp.endDate) : 'Hiện tại'})
                     </li>
                   ))}
                 </ul>
               </div>
             )}
 
-            {/* Cập nhật trạng thái hợp lệ (Bảng 5.20) */}
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4">
-              <h4 className="mb-2 text-sm font-bold text-slate-900">Xử lý hồ sơ ứng tuyển</h4>
+            {/* Cập nhật trạng thái hợp lệ */}
+            <div className="rounded-2xl border border-[#D7CCFF] bg-[#FAF8FF] p-4">
+              <h4 className="mb-2.5 text-sm font-extrabold text-[#17112B]">
+                Xử lý hồ sơ ứng tuyển
+              </h4>
               {VALID_EMPLOYER_TRANSITIONS[appDetail.status].length === 0 ? (
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-[#6E6887]">
                   Hồ sơ đã ở trạng thái kết thúc, không thể chuyển trạng thái tiếp.
                 </p>
               ) : (
@@ -597,7 +615,7 @@ export function EmployerJobsAndApplicationsPage() {
                     <select
                       value={nextStatus}
                       onChange={(e) => setNextStatus(e.target.value as ApplicationStatus)}
-                      className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                      className="ui-input px-3 py-2 text-sm"
                     >
                       {VALID_EMPLOYER_TRANSITIONS[appDetail.status].map((st) => (
                         <option key={st} value={st}>
@@ -610,7 +628,7 @@ export function EmployerJobsAndApplicationsPage() {
                       value={statusNote}
                       onChange={(e) => setStatusNote(e.target.value)}
                       placeholder="Ghi chú cho ứng viên (VD: Lịch phỏng vấn...)"
-                      className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                      className="ui-input px-3 py-2 text-sm"
                     />
                   </div>
                   <div className="flex justify-end">
@@ -618,7 +636,7 @@ export function EmployerJobsAndApplicationsPage() {
                       type="button"
                       disabled={updatingStatus || !nextStatus}
                       onClick={handleUpdateApplicationStatus}
-                      className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                      className="ui-btn-primary rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-60"
                     >
                       {updatingStatus ? 'Đang cập nhật...' : 'Cập nhật trạng thái'}
                     </button>

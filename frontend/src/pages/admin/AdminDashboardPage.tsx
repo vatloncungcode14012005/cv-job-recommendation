@@ -19,7 +19,7 @@ import {
 } from '../../lib/format';
 import { useAuth } from '../../contexts/authContext';
 import { useToast } from '../../contexts/toastContext';
-import { LoadingSpinner, Modal, Pagination, StatusBadge } from '../../components/UiPrimitives';
+import { LoadingSpinner, Modal, PageHeader, Pagination, StatusBadge } from '../../components/UiPrimitives';
 import type {
   AccountStatus,
   AdminCategoryRequest,
@@ -258,12 +258,11 @@ export function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">M-A2 · Thống kê & Quản trị hệ thống</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Theo dõi số liệu vận hành toàn hệ thống, quản lý tài khoản và từ điển Ngành nghề / Kỹ năng chuẩn hóa.
-        </p>
-      </div>
+      <PageHeader
+        title="Thống kê &"
+        highlight="Quản trị hệ thống"
+        subtitle="Theo dõi số liệu vận hành toàn hệ thống, quản lý tài khoản và từ điển Ngành nghề / Kỹ năng chuẩn hóa."
+      />
 
       {/* 4 Overview Stat Cards */}
       {statsLoading ? (
@@ -271,83 +270,84 @@ export function AdminDashboardPage() {
       ) : stats ? (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Tin tuyển dụng</span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1C113D] via-[#2A185E] to-[#3B2182] p-5 text-white shadow-lg shadow-[#1C113D]/15">
+              <div className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[#8866FF]/35 blur-xl" />
+              <div className="relative flex items-center justify-between">
+                <span className="text-xs font-bold tracking-wider text-white/70 uppercase">Tin tuyển dụng</span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/15 text-[#D7CCFF]">
                   <Briefcase className="h-5 w-5" />
                 </span>
               </div>
-              <p className="mt-3 text-3xl font-bold text-slate-900">{stats.totalJobs}</p>
-              <p className="mt-1 text-xs text-slate-600">
-                Chờ duyệt: <strong className="text-amber-700">{stats.pendingJobs}</strong> · Đã duyệt:{' '}
-                <strong className="text-emerald-700">{stats.approvedJobs}</strong>
+              <p className="relative mt-3 text-3xl font-extrabold text-white">{stats.totalJobs}</p>
+              <p className="relative mt-1 text-xs text-white/75">
+                Chờ duyệt: <strong className="text-amber-300">{stats.pendingJobs}</strong> · Đã duyệt:{' '}
+                <strong className="text-emerald-300">{stats.approvedJobs}</strong>
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="ui-card p-5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Ứng viên</span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <span className="text-xs font-bold tracking-wider text-[#7F7996] uppercase">Ứng viên</span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
                   <Users className="h-5 w-5" />
                 </span>
               </div>
-              <p className="mt-3 text-3xl font-bold text-slate-900">{stats.totalCandidates}</p>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-3 text-3xl font-extrabold text-[#17112B]">{stats.totalCandidates}</p>
+              <p className="mt-1 text-xs text-[#6E6887]">
                 Hoạt động: <strong className="text-emerald-700">{stats.activeCandidates}</strong> · Đã khóa:{' '}
                 <strong className="text-rose-700">{stats.lockedCandidates}</strong>
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="ui-card p-5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Hồ sơ ứng tuyển</span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                <span className="text-xs font-bold tracking-wider text-[#7F7996] uppercase">Hồ sơ ứng tuyển</span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F4F1FF] text-[#6D4AFF]">
                   <Send className="h-5 w-5" />
                 </span>
               </div>
-              <p className="mt-3 text-3xl font-bold text-slate-900">{stats.totalApplications}</p>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-3 text-3xl font-extrabold text-[#17112B]">{stats.totalApplications}</p>
+              <p className="mt-1 text-xs text-[#6E6887]">
                 Phỏng vấn: <strong className="text-amber-700">{stats.interviewApplications}</strong> · Đã nhận:{' '}
                 <strong className="text-emerald-700">{stats.hiredApplications}</strong>
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="ui-card p-5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">CV đã tải lên</span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <span className="text-xs font-bold tracking-wider text-[#7F7996] uppercase">CV đã tải lên</span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
                   <FileText className="h-5 w-5" />
                 </span>
               </div>
-              <p className="mt-3 text-3xl font-bold text-slate-900">{stats.totalCvs}</p>
-              <p className="mt-1 text-xs text-slate-600">
-                Ứng viên chưa xác thực: <strong>{stats.unverifiedCandidates}</strong>
+              <p className="mt-3 text-3xl font-extrabold text-[#17112B]">{stats.totalCvs}</p>
+              <p className="mt-1 text-xs text-[#6E6887]">
+                Ứng viên chưa xác thực: <strong className="text-[#17112B]">{stats.unverifiedCandidates}</strong>
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-x-6 gap-y-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600">
-            <span>Tin nháp: <strong>{stats.draftJobs}</strong></span>
-            <span>Tin bị từ chối: <strong>{stats.rejectedJobs}</strong></span>
-            <span>Tin đã đóng: <strong>{stats.closedJobs}</strong></span>
-            <span>Ứng tuyển mới: <strong>{stats.submittedApplications}</strong></span>
-            <span>Đã xem: <strong>{stats.viewedApplications}</strong></span>
-            <span>Từ chối ứng viên: <strong>{stats.rejectedApplications}</strong></span>
-            <span>Ứng viên tự rút: <strong>{stats.withdrawnApplications}</strong></span>
+          <div className="flex flex-wrap gap-x-6 gap-y-1.5 rounded-2xl border border-[#EAE6F7] bg-white px-5 py-3 text-xs text-[#6E6887]">
+            <span>Tin nháp: <strong className="text-[#17112B]">{stats.draftJobs}</strong></span>
+            <span>Tin bị từ chối: <strong className="text-[#17112B]">{stats.rejectedJobs}</strong></span>
+            <span>Tin đã đóng: <strong className="text-[#17112B]">{stats.closedJobs}</strong></span>
+            <span>Ứng tuyển mới: <strong className="text-[#17112B]">{stats.submittedApplications}</strong></span>
+            <span>Đã xem: <strong className="text-[#17112B]">{stats.viewedApplications}</strong></span>
+            <span>Từ chối ứng viên: <strong className="text-[#17112B]">{stats.rejectedApplications}</strong></span>
+            <span>Ứng viên tự rút: <strong className="text-[#17112B]">{stats.withdrawnApplications}</strong></span>
           </div>
         </div>
       ) : null}
 
       {/* Management Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200">
+      <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-[#EAE6F7] bg-white p-1.5 shadow-xs">
         <button
           type="button"
           onClick={() => setActiveTab('users')}
-          className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
             activeTab === 'users'
-              ? 'border-indigo-600 text-indigo-700'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
+              ? 'bg-[#6D4AFF] text-white shadow-xs'
+              : 'text-[#6E6887] hover:text-[#17112B]'
           }`}
         >
           <Users className="h-4 w-4" />
@@ -356,10 +356,10 @@ export function AdminDashboardPage() {
         <button
           type="button"
           onClick={() => setActiveTab('categories')}
-          className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
             activeTab === 'categories'
-              ? 'border-indigo-600 text-indigo-700'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
+              ? 'bg-[#6D4AFF] text-white shadow-xs'
+              : 'text-[#6E6887] hover:text-[#17112B]'
           }`}
         >
           <FolderTree className="h-4 w-4" />
@@ -370,16 +370,16 @@ export function AdminDashboardPage() {
       {/* Tab 1: Users Management */}
       {activeTab === 'users' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="ui-card flex flex-wrap items-center gap-3 p-4">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-slate-600">Vai trò:</span>
+              <span className="text-xs font-semibold text-[#6E6887]">Vai trò:</span>
               <select
                 value={roleFilter}
                 onChange={(e) => {
                   setRoleFilter(e.target.value as 'ALL' | Role);
                   setUsersPage(0);
                 }}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                className="ui-input w-auto px-3 py-1.5 text-sm"
               >
                 <option value="ALL">Tất cả vai trò</option>
                 <option value="CANDIDATE">Ứng viên</option>
@@ -389,14 +389,14 @@ export function AdminDashboardPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-slate-600">Trạng thái:</span>
+              <span className="text-xs font-semibold text-[#6E6887]">Trạng thái:</span>
               <select
                 value={accountStatusFilter}
                 onChange={(e) => {
                   setAccountStatusFilter(e.target.value as 'ALL' | AccountStatus);
                   setUsersPage(0);
                 }}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                className="ui-input w-auto px-3 py-1.5 text-sm"
               >
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="ACTIVE">Hoạt động</option>
@@ -406,58 +406,58 @@ export function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+          <div className="ui-card overflow-hidden">
             {usersLoading ? (
               <LoadingSpinner label="Đang tải danh sách tài khoản..." />
             ) : !usersData || usersData.items.length === 0 ? (
-              <div className="px-6 py-10 text-center text-sm text-slate-500">Không có tài khoản nào khớp bộ lọc.</div>
+              <div className="px-6 py-12 text-center text-sm text-[#7F7996]">Không có tài khoản nào khớp bộ lọc.</div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-sm">
-                  <thead className="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
+                <table className="min-w-full divide-y divide-[#EAE6F7] text-sm">
+                  <thead className="bg-[#FAF9FE] text-left text-xs font-bold tracking-wide text-[#6E6887] uppercase">
                     <tr>
-                      <th className="px-4 py-3">ID</th>
-                      <th className="px-4 py-3">Email</th>
-                      <th className="px-4 py-3">Vai trò</th>
-                      <th className="px-4 py-3">Trạng thái</th>
-                      <th className="px-4 py-3">Đăng nhập gần nhất</th>
-                      <th className="px-4 py-3">Ngày tạo</th>
-                      <th className="px-4 py-3 text-right">Thao tác</th>
+                      <th className="px-4 py-3.5">ID</th>
+                      <th className="px-4 py-3.5">Email</th>
+                      <th className="px-4 py-3.5">Vai trò</th>
+                      <th className="px-4 py-3.5">Trạng thái</th>
+                      <th className="px-4 py-3.5">Đăng nhập gần nhất</th>
+                      <th className="px-4 py-3.5">Ngày tạo</th>
+                      <th className="px-4 py-3.5 text-right">Thao tác</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 bg-white">
+                  <tbody className="divide-y divide-[#F2EFFA] bg-white">
                     {usersData.items.map((item) => {
                       const isSelf = currentUser?.accountId === item.accountId;
                       const isLocked = item.status === 'LOCKED';
                       const canToggle = item.status === 'ACTIVE' || item.status === 'LOCKED';
                       return (
-                        <tr key={item.accountId} className="hover:bg-slate-50/70">
-                          <td className="px-4 py-3 font-mono text-xs text-slate-500">#{item.accountId}</td>
-                          <td className="px-4 py-3 font-medium text-slate-900">
+                        <tr key={item.accountId} className="hover:bg-[#FAF9FE]">
+                          <td className="px-4 py-3.5 font-mono text-xs text-[#7F7996]">#{item.accountId}</td>
+                          <td className="px-4 py-3.5 font-bold text-[#17112B]">
                             {item.email}
                             {isSelf && (
-                              <span className="ml-2 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                              <span className="ml-2 rounded-full bg-[#F4F1FF] px-2 py-0.5 text-[11px] font-bold text-[#5B35F5]">
                                 Bạn
                               </span>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-slate-700">{ROLE_LABELS[item.role]}</td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3.5 text-[#4E4866]">{ROLE_LABELS[item.role]}</td>
+                          <td className="px-4 py-3.5">
                             <StatusBadge
                               label={ACCOUNT_STATUS_META[item.status].label}
                               className={ACCOUNT_STATUS_META[item.status].className}
                             />
                           </td>
-                          <td className="px-4 py-3 text-xs text-slate-600">{formatDateTime(item.lastLoginAt)}</td>
-                          <td className="px-4 py-3 text-xs text-slate-600">{formatDateTime(item.createdAt)}</td>
-                          <td className="px-4 py-3 text-right">
+                          <td className="px-4 py-3.5 text-xs text-[#6E6887]">{formatDateTime(item.lastLoginAt)}</td>
+                          <td className="px-4 py-3.5 text-xs text-[#6E6887]">{formatDateTime(item.createdAt)}</td>
+                          <td className="px-4 py-3.5 text-right">
                             {canToggle ? (
                               <button
                                 type="button"
                                 disabled={isSelf || updatingUserId === item.accountId}
                                 title={isSelf ? 'Không thể tự khóa tài khoản đang đăng nhập' : undefined}
                                 onClick={() => void handleToggleUserStatus(item)}
-                                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-45 ${
                                   isLocked
                                     ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                                     : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
@@ -476,7 +476,7 @@ export function AdminDashboardPage() {
                                 )}
                               </button>
                             ) : (
-                              <span className="text-xs text-slate-400">Chờ xác thực email</span>
+                              <span className="text-xs text-[#9690AD]">Chờ xác thực email</span>
                             )}
                           </td>
                         </tr>
@@ -488,7 +488,7 @@ export function AdminDashboardPage() {
             )}
 
             {usersData && (
-              <div className="px-4 pb-4">
+              <div className="px-5 pb-5">
                 <Pagination
                   page={usersData.page}
                   totalPages={usersData.totalPages}
@@ -504,17 +504,17 @@ export function AdminDashboardPage() {
       {/* Tab 2: Categories CRUD */}
       {activeTab === 'categories' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+          <div className="ui-card flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-slate-600">Loại danh mục:</span>
+                <span className="text-xs font-semibold text-[#6E6887]">Loại danh mục:</span>
                 <select
                   value={categoryTypeFilter}
                   onChange={(e) => {
                     setCategoryTypeFilter(e.target.value as 'ALL' | CategoryType);
                     setCategoriesPage(0);
                   }}
-                  className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none"
+                  className="ui-input w-auto px-3 py-1.5 text-sm"
                 >
                   <option value="ALL">Tất cả</option>
                   <option value="SKILL">Kỹ năng (SKILL)</option>
@@ -522,7 +522,7 @@ export function AdminDashboardPage() {
                 </select>
               </div>
 
-              <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[#4E4866]">
                 <input
                   type="checkbox"
                   checked={onlyActiveFilter}
@@ -530,7 +530,7 @@ export function AdminDashboardPage() {
                     setOnlyActiveFilter(e.target.checked);
                     setCategoriesPage(0);
                   }}
-                  className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  className="h-4 w-4 rounded border-[#C9B9FF] accent-[#6D4AFF]"
                 />
                 Chỉ hiện mục đang hoạt động
               </label>
@@ -539,69 +539,69 @@ export function AdminDashboardPage() {
             <button
               type="button"
               onClick={openCreateCategoryModal}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="ui-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold"
             >
               <Plus className="h-4 w-4" />
               Thêm danh mục
             </button>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+          <div className="ui-card overflow-hidden">
             {categoriesLoading ? (
               <LoadingSpinner label="Đang tải danh mục..." />
             ) : !categoriesData || categoriesData.items.length === 0 ? (
-              <div className="px-6 py-10 text-center text-sm text-slate-500">Không có danh mục nào phù hợp.</div>
+              <div className="px-6 py-12 text-center text-sm text-[#7F7996]">Không có danh mục nào phù hợp.</div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-sm">
-                  <thead className="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-600 uppercase">
+                <table className="min-w-full divide-y divide-[#EAE6F7] text-sm">
+                  <thead className="bg-[#FAF9FE] text-left text-xs font-bold tracking-wide text-[#6E6887] uppercase">
                     <tr>
-                      <th className="px-4 py-3">ID</th>
-                      <th className="px-4 py-3">Loại</th>
-                      <th className="px-4 py-3">Tên chuẩn</th>
-                      <th className="px-4 py-3">Aliases (từ đồng nghĩa)</th>
-                      <th className="px-4 py-3">Trạng thái</th>
-                      <th className="px-4 py-3 text-right">Thao tác</th>
+                      <th className="px-4 py-3.5">ID</th>
+                      <th className="px-4 py-3.5">Loại</th>
+                      <th className="px-4 py-3.5">Tên chuẩn</th>
+                      <th className="px-4 py-3.5">Aliases (từ đồng nghĩa)</th>
+                      <th className="px-4 py-3.5">Trạng thái</th>
+                      <th className="px-4 py-3.5 text-right">Thao tác</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 bg-white">
+                  <tbody className="divide-y divide-[#F2EFFA] bg-white">
                     {categoriesData.items.map((cat) => (
-                      <tr key={cat.categoryId} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3 font-mono text-xs text-slate-500">#{cat.categoryId}</td>
-                        <td className="px-4 py-3">
+                      <tr key={cat.categoryId} className="hover:bg-[#FAF9FE]">
+                        <td className="px-4 py-3.5 font-mono text-xs text-[#7F7996]">#{cat.categoryId}</td>
+                        <td className="px-4 py-3.5">
                           <span
-                            className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                            className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                               cat.type === 'SKILL'
-                                ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                                ? 'border-[#D7CCFF] bg-[#F4F1FF] text-[#5B35F5]'
                                 : 'border-sky-200 bg-sky-50 text-sky-700'
                             }`}
                           >
                             {cat.type === 'SKILL' ? 'Kỹ năng' : 'Ngành nghề'}
                           </span>
                         </td>
-                        <td className="px-4 py-3 font-semibold text-slate-900">
+                        <td className="px-4 py-3.5 font-bold text-[#17112B]">
                           {cat.name}
                           {cat.parentId != null && (
-                            <span className="ml-2 text-xs font-normal text-slate-500">(Cha #{cat.parentId})</span>
+                            <span className="ml-2 text-xs font-normal text-[#7F7996]">(Cha #{cat.parentId})</span>
                           )}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3.5">
                           {cat.aliases && cat.aliases.length > 0 ? (
                             <div className="flex flex-wrap gap-1.5">
                               {cat.aliases.map((alias) => (
                                 <span
                                   key={alias}
-                                  className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700"
+                                  className="rounded-lg border border-[#EAE6F7] bg-[#FAF9FE] px-2 py-0.5 text-xs text-[#4E4866]"
                                 >
                                   {alias}
                                 </span>
                               ))}
                             </div>
                           ) : (
-                            <span className="text-xs text-slate-400">Không có</span>
+                            <span className="text-xs text-[#9690AD]">Không có</span>
                           )}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3.5">
                           <StatusBadge
                             label={cat.isActive ? 'Hoạt động' : 'Tạm ẩn'}
                             className={
@@ -611,12 +611,12 @@ export function AdminDashboardPage() {
                             }
                           />
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-4 py-3.5 text-right">
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => openEditCategoryModal(cat)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                              className="inline-flex items-center gap-1 rounded-xl border border-[#E2DDF4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#4E4866] hover:border-[#C9B9FF] hover:bg-[#F4F1FF] hover:text-[#5B35F5]"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                               Sửa
@@ -624,7 +624,7 @@ export function AdminDashboardPage() {
                             <button
                               type="button"
                               onClick={() => setDeletingCategory(cat)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                              className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                               Xóa
@@ -639,7 +639,7 @@ export function AdminDashboardPage() {
             )}
 
             {categoriesData && (
-              <div className="px-4 pb-4">
+              <div className="px-5 pb-5">
                 <Pagination
                   page={categoriesData.page}
                   totalPages={categoriesData.totalPages}
@@ -661,13 +661,13 @@ export function AdminDashboardPage() {
       >
         <form onSubmit={(e) => void handleSaveCategory(e)} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700">
+            <label className="mb-1 block text-sm font-semibold text-[#3C3554]">
               Loại danh mục <span className="text-rose-600">*</span>
             </label>
             <select
               value={categoryForm.type}
               onChange={(e) => setCategoryForm((prev) => ({ ...prev, type: e.target.value as CategoryType }))}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              className="ui-input px-3 py-2 text-sm"
             >
               <option value="SKILL">Kỹ năng (SKILL)</option>
               <option value="INDUSTRY">Ngành nghề (INDUSTRY)</option>
@@ -675,7 +675,7 @@ export function AdminDashboardPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700">
+            <label className="mb-1 block text-sm font-semibold text-[#3C3554]">
               Tên chuẩn hóa <span className="text-rose-600">*</span>
             </label>
             <input
@@ -684,12 +684,12 @@ export function AdminDashboardPage() {
               value={categoryForm.name}
               onChange={(e) => setCategoryForm((prev) => ({ ...prev, name: e.target.value }))}
               placeholder="Ví dụ: React, Spring Boot, Công nghệ thông tin..."
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              className="ui-input px-3.5 py-2 text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700">
+            <label className="mb-1 block text-sm font-semibold text-[#3C3554]">
               Aliases / Từ đồng nghĩa (cách nhau bằng dấu phẩy)
             </label>
             <input
@@ -697,51 +697,51 @@ export function AdminDashboardPage() {
               value={categoryForm.aliasesText}
               onChange={(e) => setCategoryForm((prev) => ({ ...prev, aliasesText: e.target.value }))}
               placeholder="Ví dụ: ReactJS, React.js"
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              className="ui-input px-3.5 py-2 text-sm"
             />
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[#7F7996]">
               Dịch vụ AI và chuẩn hóa từ điển sẽ dùng các aliases này để khớp kỹ năng từ CV/JD.
             </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-slate-700">ID danh mục cha (tuỳ chọn)</label>
+              <label className="mb-1 block text-sm font-semibold text-[#3C3554]">ID danh mục cha (tuỳ chọn)</label>
               <input
                 type="text"
                 value={categoryForm.parentId}
                 onChange={(e) => setCategoryForm((prev) => ({ ...prev, parentId: e.target.value }))}
                 placeholder="Để trống nếu là cấp gốc"
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                className="ui-input px-3.5 py-2 text-sm"
               />
             </div>
 
             <div className="flex items-end pb-2">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#3C3554]">
                 <input
                   type="checkbox"
                   checked={categoryForm.isActive}
                   onChange={(e) => setCategoryForm((prev) => ({ ...prev, isActive: e.target.checked }))}
-                  className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  className="h-4 w-4 rounded border-[#C9B9FF] accent-[#6D4AFF]"
                 />
                 Đang hoạt động
               </label>
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
+          <div className="flex justify-end gap-2.5 border-t border-[#EAE6F7] pt-4">
             <button
               type="button"
               disabled={savingCategory}
               onClick={() => setCategoryModalOpen(false)}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-xl border border-[#E2DDF4] bg-white px-4 py-2 text-sm font-semibold text-[#4E4866] hover:bg-[#F4F1FF]"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={savingCategory}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="ui-btn-primary rounded-xl px-4 py-2 text-sm font-bold disabled:opacity-50"
             >
               {savingCategory ? 'Đang lưu...' : categoryForm.id != null ? 'Lưu thay đổi' : 'Tạo danh mục'}
             </button>
@@ -758,18 +758,18 @@ export function AdminDashboardPage() {
       >
         {deletingCategory && (
           <div className="space-y-4">
-            <p className="text-sm text-slate-700">
-              Bạn có chắc chắn muốn xóa danh mục <strong>{deletingCategory.name}</strong> (ID #{deletingCategory.categoryId})?
+            <p className="text-sm text-[#4E4866]">
+              Bạn có chắc chắn muốn xóa danh mục <strong className="text-[#17112B]">{deletingCategory.name}</strong> (ID #{deletingCategory.categoryId})?
             </p>
-            <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+            <p className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
               Lưu ý: Nếu danh mục đang được tham chiếu bởi tin tuyển dụng hoặc kỹ năng ứng viên, hệ thống sẽ từ chối xóa; bạn có thể chuyển sang trạng thái <strong>Tạm ẩn</strong> thay thế.
             </p>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2.5">
               <button
                 type="button"
                 disabled={savingCategory}
                 onClick={() => setDeletingCategory(null)}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-[#E2DDF4] bg-white px-4 py-2 text-sm font-semibold text-[#4E4866] hover:bg-[#F4F1FF]"
               >
                 Hủy
               </button>
@@ -777,7 +777,7 @@ export function AdminDashboardPage() {
                 type="button"
                 disabled={savingCategory}
                 onClick={() => void handleDeleteCategory()}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-50"
               >
                 {savingCategory ? 'Đang xóa...' : 'Xác nhận xóa'}
               </button>
