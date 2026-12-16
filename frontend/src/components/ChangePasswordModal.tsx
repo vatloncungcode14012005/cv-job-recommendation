@@ -69,7 +69,7 @@ export function ChangePasswordModal({
           </div>
         )}
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">
+          <label className="mb-1.5 block text-sm font-semibold text-[#3C3554]">
             Mật khẩu hiện tại
           </label>
           <input
@@ -77,11 +77,11 @@ export function ChangePasswordModal({
             required
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="ui-input px-3.5 py-2.5 text-sm"
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">
+          <label className="mb-1.5 block text-sm font-semibold text-[#3C3554]">
             Mật khẩu mới (tối thiểu 8 ký tự)
           </label>
           <input
@@ -90,11 +90,11 @@ export function ChangePasswordModal({
             minLength={8}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="ui-input px-3.5 py-2.5 text-sm"
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">
+          <label className="mb-1.5 block text-sm font-semibold text-[#3C3554]">
             Xác nhận mật khẩu mới
           </label>
           <input
@@ -103,21 +103,21 @@ export function ChangePasswordModal({
             minLength={8}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="ui-input px-3.5 py-2.5 text-sm"
           />
         </div>
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex justify-end gap-2.5 pt-2">
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-xl border border-[#E2DDF4] bg-white px-4 py-2 text-sm font-semibold text-[#4E4866] hover:bg-[#F4F1FF]"
           >
             Hủy
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="ui-btn-primary rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60"
           >
             {submitting ? 'Đang lưu...' : 'Cập nhật mật khẩu'}
           </button>

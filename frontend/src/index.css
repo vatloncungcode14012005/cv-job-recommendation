@@ -1,7 +1,101 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --color-brand-50: #F4F1FF;
+  --color-brand-100: #EAE4FF;
+  --color-brand-200: #D7CCFF;
+  --color-brand-300: #BAA6FF;
+  --color-brand-400: #9675FF;
+  --color-brand-500: #7B54FF;
+  --color-brand-600: #6D4AFF;
+  --color-brand-700: #5B35F5;
+  --color-brand-800: #4A28CC;
+  --color-brand-900: #2A166B;
+  --color-brand-950: #160D2E;
+
+  --color-surface-canvas: #F6F5FB;
+  --color-surface-border: #EAE6F7;
+  --color-ink-primary: #17112B;
+  --color-ink-secondary: #4E4866;
+  --color-ink-muted: #7F7996;
+}
+
 @layer base {
   body {
-    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans);
+    background-color: var(--color-surface-canvas);
+    color: var(--color-ink-primary);
   }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+/* Soft elevation & brand utilities */
+.ui-card {
+  background-color: #ffffff;
+  border: 1px solid #EAE6F7;
+  border-radius: 1.25rem;
+  box-shadow: 0 4px 24px -8px rgba(28, 16, 66, 0.07);
+}
+
+.ui-card-hover:hover {
+  border-color: #D7CCFF;
+  box-shadow: 0 12px 32px -12px rgba(109, 74, 255, 0.16);
+}
+
+.ui-sidebar-bg {
+  background: linear-gradient(180deg, #170E30 0%, #1C113B 55%, #130B28 100%);
+}
+
+.ui-btn-primary {
+  background: linear-gradient(135deg, #7A56FF 0%, #613CF7 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 18px -6px rgba(109, 74, 255, 0.55);
+}
+
+.ui-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #6D4AFF 0%, #532EEB 100%);
+  box-shadow: 0 8px 22px -6px rgba(109, 74, 255, 0.65);
+}
+
+.ui-input {
+  width: 100%;
+  border-radius: 0.875rem;
+  border: 1px solid #E2DDF4;
+  background-color: #ffffff;
+  color: #17112B;
+}
+
+.ui-input:focus {
+  outline: none;
+  border-color: #6D4AFF;
+  box-shadow: 0 0 0 3px rgba(109, 74, 255, 0.14);
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D8D2EE;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B9AFE0;
 }

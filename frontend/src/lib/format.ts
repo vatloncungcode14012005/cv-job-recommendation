@@ -85,7 +85,7 @@ export const JOB_STATUS_META: Record<JobStatus, { label: string; className: stri
 
 export const APPLICATION_STATUS_META: Record<ApplicationStatus, { label: string; className: string }> = {
   SUBMITTED: { label: 'Đã nộp', className: 'bg-sky-50 text-sky-700 border-sky-200' },
-  VIEWED: { label: 'Đã xem', className: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  VIEWED: { label: 'Đã xem', className: 'bg-[#F4F1FF] text-[#5B35F5] border-[#D7CCFF]' },
   INTERVIEW: { label: 'Mời phỏng vấn', className: 'bg-amber-50 text-amber-800 border-amber-200' },
   HIRED: { label: 'Đã nhận', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   REJECTED: { label: 'Từ chối', className: 'bg-rose-50 text-rose-700 border-rose-200' },
