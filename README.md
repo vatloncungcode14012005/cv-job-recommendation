@@ -2,11 +2,6 @@
 
 <div align="center">
 
-<img src="docs/assets/readme-banner.jpg" alt="CV Job Recommendation Banner" width="100%" />
-
-<br />
-<br />
-
 # 🎯 CV Job Recommendation
 
 **Website Tuyển Dụng & Gợi Ý Việc Làm Thông Minh Dựa Trên CV**
@@ -32,7 +27,6 @@
 
 <p align="center">
   <a href="#-giới-thiệu-về-trang-web">Giới thiệu</a> •
-  <a href="#-giao-diện--trải-nghiệm">Giao diện</a> •
   <a href="#-tính-năng-nổi-bật">Tính năng</a> •
   <a href="#-kiến-trúc-hệ-thống">Kiến trúc</a> •
   <a href="#-động-cơ-ai--kết-quả-thực-nghiệm">AI & Thực nghiệm</a> •
@@ -75,39 +69,6 @@ Tìm việc làm trên các cổng tuyển dụng truyền thống thường m�
 
 ---
 
-## 🖼️ Giao diện & Trải nghiệm
-
-Giao diện web gồm **13 màn hình responsive** tối ưu cho cả Desktop, Tablet và Mobile:
-
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="hinh5/h5_8_wf_m01.png" alt="Trang chủ và Top-10 gợi ý việc làm" width="100%" />
-      <br />
-      <sub><b>M-01 • Trang chủ tìm kiếm & Top-10 việc làm gợi ý</b><br />Hiển thị điểm tương thích (%), kỹ năng khớp và kỹ năng còn thiếu.</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="hinh5/h5_10_wf_m03.png" alt="Quản lý CV và xác nhận trích xuất" width="100%" />
-      <br />
-      <sub><b>M-03 • Quản lý CV & Xác nhận hồ sơ trích xuất</b><br />Lưu tối đa 5 CV, rà soát và chỉnh sửa dữ liệu AI trích xuất trước khi gợi ý.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="hinh5/h5_12_wf_mn2.png" alt="Quản lý tin và hồ sơ ứng tuyển" width="100%" />
-      <br />
-      <sub><b>M-N2 • Quản lý tin & Sàng lọc hồ sơ (Nhà tuyển dụng)</b><br />Xếp hạng hồ sơ theo snapshot điểm tương thích và cập nhật trạng thái tức thì.</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="hinh5/h5_15_wf_ma2.png" alt="Bảng điều khiển quản trị viên" width="100%" />
-      <br />
-      <sub><b>M-A2 • Thống kê, Quản lý tài khoản & Danh mục (Admin)</b><br />Theo dõi chỉ số tổng quan, khóa/mở tài khoản và quản trị từ điển kỹ năng.</sub>
-    </td>
-  </tr>
-</table>
-
----
-
 ## ✨ Tính năng nổi bật
 
 | Phân hệ | Chức năng chi tiết |
@@ -144,22 +105,6 @@ flowchart LR
     BE -- "JDBC / JPA / pgvector" --> DB
     BE -- "@Async Email" --> SMTP
 ```
-
-<details>
-<summary>📐 <b>Xem thêm sơ đồ kiến trúc chi tiết & luồng tuần tự gợi ý (Sequence Diagram)</b></summary>
-<br />
-<p align="center">
-  <img src="hinh5/h5_16_kien_truc.png" alt="Sơ đồ kiến trúc chi tiết Backend và AI modules" width="90%" />
-  <br />
-  <sub><i>Kiến trúc chi tiết giữa ứng dụng web trung tâm và các module AI nội bộ</i></sub>
-</p>
-<br />
-<p align="center">
-  <img src="hinh5/h5_18_seq_goiy.png" alt="Sequence diagram luồng gợi ý việc làm" width="85%" />
-  <br />
-  <sub><i>Luồng tuần tự gợi ý việc làm và ứng tuyển (UC-10, UC-11)</i></sub>
-</p>
-</details>
 
 ---
 
