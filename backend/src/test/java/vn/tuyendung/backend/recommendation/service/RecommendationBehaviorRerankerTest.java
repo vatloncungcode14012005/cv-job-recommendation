@@ -149,6 +149,39 @@ class RecommendationBehaviorRerankerTest {
         assertThat(Duration.between(since.getValue(), OffsetDateTime.now()).toDays()).isEqualTo(10);
     }
 
+    @Test
+    void rerankWithDetailsReturnsAdjustmentsAndBehaviorSummary() {
+        List<AiRecommendationResponse.Item> items = List.of(
+                item(7L, "80", List.of("Java")),
+                item(8L, "75", List.of("Spring")),
+                item(9L, "70", List.of("React")));
+        when(phanHoiRepository.findLatestActions(eq(2L), anyList(), any())).thenReturn(Map.of(
+                7L, HanhDongPhanHoi.SAVE,
+                9L, HanhDongPhanHoi.SKIP));
+        when(phanHoiRepository.findMaxSimilarityToPositiveJobs(eq(2L), anyList(), any())).thenReturn(Map.of(
+                8L, 0.72));
+        when(phanHoiRepository.countRecentBehaviorSummary(eq(2L), any()))
+                .thenReturn(new PhanHoiRepository.BehaviorSummaryRow(2L, 1L, 1L, 5L));
+
+        RecommendationBehaviorReranker.RerankResult result = reranker.rerankWithDetails(2L, items);
+
+        assertThat(result.items()).extracting(AiRecommendationResponse.Item::jobId)
+                .containsExactly(7L, 8L, 9L);
+        assertThat(result.adjustments().get(7L).delta()).isEqualByComparingTo("3");
+        assertThat(result.adjustments().get(7L).reasonCode()).isEqualTo("SAVED");
+        assertThat(result.adjustments().get(7L).reasonLabel()).contains("+3đ");
+        assertThat(result.adjustments().get(8L).delta()).isEqualByComparingTo("2");
+        assertThat(result.adjustments().get(8L).reasonCode()).isEqualTo("SIMILAR_MEDIUM");
+        assertThat(result.adjustments().get(9L).delta()).isEqualByComparingTo("-10");
+        assertThat(result.adjustments().get(9L).reasonCode()).isEqualTo("SKIPPED");
+        assertThat(result.summary().windowDays()).isEqualTo(30);
+        assertThat(result.summary().savedCount()).isEqualTo(2L);
+        assertThat(result.summary().appliedCount()).isEqualTo(1L);
+        assertThat(result.summary().skippedCount()).isEqualTo(1L);
+        assertThat(result.summary().viewedCount()).isEqualTo(5L);
+        assertThat(result.summary().adjustedItemsCount()).isEqualTo(3);
+    }
+
     private static AiRecommendationResponse.Item item(Long jobId, String score, List<String> matched) {
         return new AiRecommendationResponse.Item(
                 jobId,

@@ -13,15 +13,35 @@ public record RecommendationResponse(
         String fallback,
         List<RecommendationItemResponse> items,
         FallbackItems fallbackItems,
-        List<String> suggestedSkills
+        List<String> suggestedSkills,
+        BehaviorInsight behaviorInsight
 ) {
 
     public static final String PROFILE_NOT_CONFIRMED = "PROFILE_NOT_CONFIRMED";
     public static final String NO_MATCH = "NO_MATCH";
 
+    public RecommendationResponse(
+            OffsetDateTime generatedAt,
+            String fallback,
+            List<RecommendationItemResponse> items,
+            FallbackItems fallbackItems,
+            List<String> suggestedSkills) {
+        this(generatedAt, fallback, items, fallbackItems, suggestedSkills, null);
+    }
+
     public record FallbackItems(
             List<RecommendationFallbackJobResponse> latestJobs,
             List<RecommendationFallbackJobResponse> mostViewedJobs
+    ) {
+    }
+
+    public record BehaviorInsight(
+            int windowDays,
+            long savedCount,
+            long appliedCount,
+            long skippedCount,
+            long viewedCount,
+            int adjustedItemsCount
     ) {
     }
 }

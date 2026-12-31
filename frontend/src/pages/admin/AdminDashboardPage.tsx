@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  Activity,
   Briefcase,
+  Cpu,
+  Database,
   FileText,
   FolderTree,
   Lock,
   Pencil,
   Plus,
   Send,
+  Sparkles,
   Trash2,
   Unlock,
   Users,
@@ -336,6 +340,108 @@ export function AdminDashboardPage() {
             <span>Từ chối ứng viên: <strong className="text-[#17112B]">{stats.rejectedApplications}</strong></span>
             <span>Ứng viên tự rút: <strong className="text-[#17112B]">{stats.withdrawnApplications}</strong></span>
           </div>
+
+          {/* Thống kê dữ liệu AI & Cải thiện mô hình (M-A2, cột M) */}
+          {stats.aiTelemetry && (
+            <section className="ui-card space-y-4 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F4F1FF] text-[#6D4AFF]">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-base font-extrabold text-[#17112B]">
+                      Thống kê dữ liệu AI &amp; Cải thiện mô hình
+                    </h2>
+                    <p className="text-xs text-[#6E6887]">
+                      Theo dõi vòng lặp phản hồi hành vi, chất lượng trích xuất CV và dữ liệu vector hóa.
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D7CCFF] bg-[#F4F1FF] px-3 py-1 text-xs font-semibold text-[#5B35F5]">
+                  <Cpu className="h-3.5 w-3.5" />
+                  Mô hình: {stats.aiTelemetry.modelVersion}
+                </span>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-3">
+                <div className="rounded-2xl border border-[#EAE6F7] bg-[#FAF9FE] p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#6E6887]">
+                      Phản hồi hành vi
+                    </span>
+                    <Activity className="h-4 w-4 text-[#6D4AFF]" />
+                  </div>
+                  <p className="mt-2 text-2xl font-extrabold text-[#17112B]">
+                    {stats.aiTelemetry.totalFeedbackEvents}
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                    <span className="rounded-lg bg-white px-2 py-0.5 text-[#4E4866] ring-1 ring-[#E2DDF4]">
+                      Xem: {stats.aiTelemetry.viewFeedbackCount}
+                    </span>
+                    <span className="rounded-lg bg-white px-2 py-0.5 text-[#5B35F5] ring-1 ring-[#D7CCFF]">
+                      Lưu: {stats.aiTelemetry.saveFeedbackCount}
+                    </span>
+                    <span className="rounded-lg bg-white px-2 py-0.5 text-emerald-700 ring-1 ring-emerald-200">
+                      Ứng tuyển: {stats.aiTelemetry.applyFeedbackCount}
+                    </span>
+                    <span className="rounded-lg bg-white px-2 py-0.5 text-amber-800 ring-1 ring-amber-200">
+                      Bỏ qua: {stats.aiTelemetry.skipFeedbackCount}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[#EAE6F7] bg-[#FAF9FE] p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#6E6887]">
+                      Tỷ lệ kỹ năng AI trích xuất
+                    </span>
+                    <Sparkles className="h-4 w-4 text-[#6D4AFF]" />
+                  </div>
+                  <p className="mt-2 text-2xl font-extrabold text-[#17112B]">
+                    {stats.aiTelemetry.extractedSkillRatio}%
+                  </p>
+                  <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#E2DDF4]">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#7B54FF] to-[#5B35F5]"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, stats.aiTelemetry.extractedSkillRatio))}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="mt-2 text-[11px] text-[#6E6887]">
+                    AI trích xuất (<strong className="text-[#17112B]">EXTRACTED</strong>):{' '}
+                    <strong className="text-[#5B35F5]">{stats.aiTelemetry.extractedSkillsCount}</strong> · Nhập tay (
+                    <strong className="text-[#17112B]">MANUAL</strong>):{' '}
+                    <strong className="text-[#17112B]">{stats.aiTelemetry.manualSkillsCount}</strong>
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-[#EAE6F7] bg-[#FAF9FE] p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#6E6887]">
+                      Kho vector ngữ nghĩa
+                    </span>
+                    <Database className="h-4 w-4 text-[#6D4AFF]" />
+                  </div>
+                  <p className="mt-2 text-2xl font-extrabold text-[#17112B]">
+                    {stats.aiTelemetry.profileVectorsCount + stats.aiTelemetry.jobVectorsCount}
+                  </p>
+                  <p className="mt-2 text-xs text-[#6E6887]">
+                    Vector 384 chiều lưu trong <strong className="text-[#17112B]">pgvector</strong>
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                    <span className="rounded-lg bg-white px-2 py-0.5 text-[#5B35F5] ring-1 ring-[#D7CCFF]">
+                      Hồ sơ: {stats.aiTelemetry.profileVectorsCount}
+                    </span>
+                    <span className="rounded-lg bg-white px-2 py-0.5 text-emerald-700 ring-1 ring-emerald-200">
+                      Tin tuyển dụng: {stats.aiTelemetry.jobVectorsCount}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
         </div>
       ) : null}
 

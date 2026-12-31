@@ -65,7 +65,11 @@ class AdminThongKeControllerTest {
                 200L, 50L, 30L, 100L, 10L, 10L,
                 400L, 350L, 40L, 10L,
                 100L, 50L, 30L, 10L, 5L, 3L, 2L,
-                80L
+                80L,
+                new AdminThongKeResponse.AiTelemetry(
+                        190L, 120L, 35L, 20L, 15L,
+                        150L, 50L, 75.0,
+                        42L, 88L, "paraphrase-multilingual-MiniLM-L12-v2")
         ));
 
         mockMvc.perform(get("/api/v1/admin/stats")
@@ -74,7 +78,12 @@ class AdminThongKeControllerTest {
                 .andExpect(jsonPath("$.totalJobs").value(200))
                 .andExpect(jsonPath("$.totalCandidates").value(400))
                 .andExpect(jsonPath("$.totalApplications").value(100))
-                .andExpect(jsonPath("$.totalCvs").value(80));
+                .andExpect(jsonPath("$.totalCvs").value(80))
+                .andExpect(jsonPath("$.aiTelemetry.totalFeedbackEvents").value(190))
+                .andExpect(jsonPath("$.aiTelemetry.extractedSkillRatio").value(75.0))
+                .andExpect(jsonPath("$.aiTelemetry.profileVectorsCount").value(42))
+                .andExpect(jsonPath("$.aiTelemetry.jobVectorsCount").value(88))
+                .andExpect(jsonPath("$.aiTelemetry.modelVersion").value("paraphrase-multilingual-MiniLM-L12-v2"));
     }
 
     @Test

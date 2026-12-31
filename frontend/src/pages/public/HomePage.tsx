@@ -18,6 +18,8 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
+  TrendingDown,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import { ApiClientError, apiClient } from '../../lib/apiClient';
@@ -425,6 +427,44 @@ export function HomePage() {
                   </h2>
                 </div>
 
+                {/* Chỉ báo cá nhân hóa từ hành vi (cột M & N) */}
+                {(() => {
+                  const bi = recommendations.behaviorInsight;
+                  const hasStrongSignals =
+                    bi != null && bi.savedCount + bi.appliedCount + bi.skippedCount > 0;
+                  return hasStrongSignals ? (
+                    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#D7CCFF]/80 bg-[#F8F6FF] px-4 py-2.5 text-xs text-[#3B2182]">
+                      <TrendingUp className="h-3.5 w-3.5 shrink-0 text-[#6D4AFF]" />
+                      <span className="font-semibold">
+                        Đã cá nhân hóa từ hành vi {bi.windowDays} ngày qua:
+                      </span>
+                      <span className="rounded-full bg-white px-2 py-0.5 font-semibold text-[#5B35F5] ring-1 ring-[#D7CCFF]">
+                        {bi.savedCount} đã lưu
+                      </span>
+                      <span className="rounded-full bg-white px-2 py-0.5 font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                        {bi.appliedCount} ứng tuyển
+                      </span>
+                      <span className="rounded-full bg-white px-2 py-0.5 font-semibold text-[#6E6887] ring-1 ring-[#E2DDF4]">
+                        {bi.skippedCount} bỏ qua
+                      </span>
+                      {bi.adjustedItemsCount > 0 && (
+                        <span className="text-[#5E5878]">
+                          · đã tinh chỉnh thứ hạng{' '}
+                          <strong className="text-[#3B2182]">{bi.adjustedItemsCount}</strong> tin
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 rounded-2xl border border-[#EAE6F7] bg-white/80 px-4 py-2 text-xs text-[#6E6887]">
+                      <TrendingUp className="h-3.5 w-3.5 shrink-0 text-[#8F89A6]" />
+                      <span>
+                        Hệ thống tự động ghi nhận thao tác Lưu, Ứng tuyển và Bỏ qua để tinh chỉnh
+                        thứ hạng gợi ý theo hành vi của bạn.
+                      </span>
+                    </div>
+                  );
+                })()}
+
                 <div className="space-y-3.5">
                   {recommendations.items.map((item) => {
                     const isSaved = savedJobIds.has(item.jobId);
@@ -483,6 +523,27 @@ export function HomePage() {
                             </div>
                           </div>
                         </div>
+
+                        {item.behaviorDelta != null &&
+                          item.behaviorDelta !== 0 &&
+                          item.behaviorReason && (
+                            <div className="mt-3">
+                              <span
+                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                  item.behaviorDelta > 0
+                                    ? 'border-[#D7CCFF] bg-[#F4F1FF] text-[#5B35F5]'
+                                    : 'border-amber-200 bg-amber-50 text-amber-800'
+                                }`}
+                              >
+                                {item.behaviorDelta > 0 ? (
+                                  <TrendingUp className="h-3 w-3 shrink-0" />
+                                ) : (
+                                  <TrendingDown className="h-3 w-3 shrink-0" />
+                                )}
+                                {item.behaviorReason}
+                              </span>
+                            </div>
+                          )}
 
                         {(item.matchedSkills.length > 0 || item.missingSkills.length > 0) && (
                           <div className="mt-3.5 flex flex-wrap gap-1.5">

@@ -84,9 +84,12 @@ class RecommendationControllerTest {
                         List.of(new RecommendationItemResponse(
                                 7L, "Backend Developer", "ACME", new BigDecimal("92.4"),
                                 List.of("Java", "Spring"), List.of("Docker"),
-                                LocalDate.parse("2026-12-31"))),
+                                LocalDate.parse("2026-12-31"),
+                                new BigDecimal("3"),
+                                "Đã lưu trước đó (+3đ)")),
                         null,
-                        List.of()));
+                        List.of(),
+                        new RecommendationResponse.BehaviorInsight(30, 2L, 1L, 1L, 5L, 1)));
 
         mockMvc.perform(get("/api/v1/candidates/me/recommendations")
                         .header("Authorization", "Bearer token"))
@@ -98,6 +101,11 @@ class RecommendationControllerTest {
                 .andExpect(jsonPath("$.items[0].matchedSkills[0]").value("Java"))
                 .andExpect(jsonPath("$.items[0].missingSkills[0]").value("Docker"))
                 .andExpect(jsonPath("$.items[0].deadline").value("2026-12-31"))
+                .andExpect(jsonPath("$.items[0].behaviorDelta").value(3))
+                .andExpect(jsonPath("$.items[0].behaviorReason").value("Đã lưu trước đó (+3đ)"))
+                .andExpect(jsonPath("$.behaviorInsight.windowDays").value(30))
+                .andExpect(jsonPath("$.behaviorInsight.savedCount").value(2))
+                .andExpect(jsonPath("$.behaviorInsight.adjustedItemsCount").value(1))
                 .andExpect(jsonPath("$.suggestedSkills").isEmpty());
     }
 

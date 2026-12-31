@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -391,6 +392,41 @@ class CandidateRecommendationServiceTest {
 
         assertThat(status.status()).isEqualTo("NO_PROFILE");
         assertThat(status.hasVector()).isFalse();
+    }
+
+    @Test
+    void propagatesBehaviorAdjustmentsAndInsightToResponse() {
+        when(hoSoUngVienRepository.findByTaiKhoanAccountId(1L))
+                .thenReturn(Optional.of(profile(TrangThaiHoSo.CONFIRMED)));
+        when(recommendationScoringService.scoreTopCandidates(2L)).thenReturn(List.of(
+                item(7L, "80", List.of("Java"), List.of()),
+                item(8L, "70", List.of("Spring"), List.of("Docker"))));
+        when(behaviorReranker.rerankWithDetails(eq(2L), anyList())).thenReturn(
+                new RecommendationBehaviorReranker.RerankResult(
+                        List.of(
+                                item(7L, "83", List.of("Java"), List.of()),
+                                item(8L, "72", List.of("Spring"), List.of("Docker"))),
+                        Map.of(
+                                7L, new RecommendationBehaviorReranker.BehaviorAdjustment(
+                                        BigDecimal.valueOf(3), "SAVED", "Đã lưu trước đó (+3đ)"),
+                                8L, new RecommendationBehaviorReranker.BehaviorAdjustment(
+                                        BigDecimal.valueOf(2), "SIMILAR_MEDIUM", "Tương tự tin bạn đã lưu/ứng tuyển (+2đ)")),
+                        new RecommendationBehaviorReranker.BehaviorSummary(30, 1L, 1L, 2L, 4L, 2)));
+        when(recommendationDataRepository.findJobSummaries(List.of(7L, 8L))).thenReturn(List.of(
+                summary(7L, "Backend Java", "ACME"),
+                summary(8L, "Spring Engineer", "Beta")));
+
+        RecommendationResponse response = service.getRecommendations(1L, 10, true);
+
+        assertThat(response.items().get(0).behaviorDelta()).isEqualByComparingTo("3");
+        assertThat(response.items().get(0).behaviorReason()).isEqualTo("Đã lưu trước đó (+3đ)");
+        assertThat(response.items().get(1).behaviorDelta()).isEqualByComparingTo("2");
+        assertThat(response.behaviorInsight()).isNotNull();
+        assertThat(response.behaviorInsight().windowDays()).isEqualTo(30);
+        assertThat(response.behaviorInsight().savedCount()).isEqualTo(1L);
+        assertThat(response.behaviorInsight().appliedCount()).isEqualTo(1L);
+        assertThat(response.behaviorInsight().skippedCount()).isEqualTo(2L);
+        assertThat(response.behaviorInsight().adjustedItemsCount()).isEqualTo(2);
     }
 
     private static HoSoUngVien profile(TrangThaiHoSo status) {

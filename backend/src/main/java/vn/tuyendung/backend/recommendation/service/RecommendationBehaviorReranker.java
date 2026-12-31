@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -91,22 +92,139 @@ public class RecommendationBehaviorReranker {
         return reranked;
     }
 
-    private static BigDecimal deltaFor(HanhDongPhanHoi action, Double maxSimilarity) {
-        if (action == HanhDongPhanHoi.SKIP) {
-            return DELTA_SKIP;
+    /** Chi tiết điều chỉnh điểm hành vi cho một tin gợi ý. */
+    public record BehaviorAdjustment(BigDecimal delta, String reasonCode, String reasonLabel) {
+    }
+
+    /** Tóm tắt tương tác hành vi trong cửa sổ thời gian và số tin được điều chỉnh. */
+    public record BehaviorSummary(
+            int windowDays,
+            long savedCount,
+            long appliedCount,
+            long skippedCount,
+            long viewedCount,
+            int adjustedItemsCount
+    ) {
+    }
+
+    /** Kết quả xếp hạng lại kèm giải thích từng tin và tóm tắt hành vi. */
+    public record RerankResult(
+            List<AiRecommendationResponse.Item> items,
+            Map<Long, BehaviorAdjustment> adjustments,
+            BehaviorSummary summary
+    ) {
+    }
+
+    public RerankResult rerankWithDetails(Long profileId,
+                                          List<AiRecommendationResponse.Item> items) {
+        if (profileId == null || items == null || items.isEmpty()) {
+            return new RerankResult(
+                    items == null ? List.of() : items,
+                    Map.of(),
+                    new BehaviorSummary(windowDays, 0L, 0L, 0L, 0L, 0));
         }
-        if (action == HanhDongPhanHoi.SAVE || action == HanhDongPhanHoi.APPLY) {
-            return DELTA_SIMILAR_HIGH;
+        List<Long> jobIds = items.stream()
+                .filter(Objects::nonNull)
+                .map(AiRecommendationResponse.Item::jobId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (jobIds.isEmpty()) {
+            return new RerankResult(
+                    items,
+                    Map.of(),
+                    new BehaviorSummary(windowDays, 0L, 0L, 0L, 0L, 0));
+        }
+
+        OffsetDateTime since = OffsetDateTime.now().minusDays(Math.max(windowDays, 0));
+        Map<Long, HanhDongPhanHoi> latest = phanHoiRepository.findLatestActions(profileId, jobIds, since);
+        Map<Long, Double> similarToPositive = phanHoiRepository
+                .findMaxSimilarityToPositiveJobs(profileId, jobIds, since);
+        PhanHoiRepository.BehaviorSummaryRow summaryRow =
+                phanHoiRepository.countRecentBehaviorSummary(profileId, since);
+        if (summaryRow == null) {
+            summaryRow = PhanHoiRepository.BehaviorSummaryRow.empty();
+        }
+
+        if ((latest == null || latest.isEmpty())
+                && (similarToPositive == null || similarToPositive.isEmpty())) {
+            return new RerankResult(
+                    items,
+                    Map.of(),
+                    new BehaviorSummary(
+                            windowDays,
+                            summaryRow.savedCount(),
+                            summaryRow.appliedCount(),
+                            summaryRow.skippedCount(),
+                            summaryRow.viewedCount(),
+                            0));
+        }
+
+        List<AiRecommendationResponse.Item> reranked = new ArrayList<>(items.size());
+        Map<Long, BehaviorAdjustment> adjustments = new LinkedHashMap<>();
+        int adjustedCount = 0;
+        for (AiRecommendationResponse.Item item : items) {
+            if (item == null) {
+                continue;
+            }
+            HanhDongPhanHoi action = latest == null ? null : latest.get(item.jobId());
+            Double maxSim = similarToPositive == null ? null : similarToPositive.get(item.jobId());
+            BehaviorAdjustment adjustment = adjustmentFor(action, maxSim);
+            BigDecimal delta = adjustment == null ? BigDecimal.ZERO : adjustment.delta();
+            BigDecimal score = (delta.signum() == 0 || item.score() == null)
+                    ? item.score()
+                    : clamp(item.score().add(delta));
+            if (adjustment != null && item.score() != null) {
+                adjustments.put(item.jobId(), adjustment);
+                adjustedCount++;
+            }
+            reranked.add(withScore(item, score));
+        }
+
+        reranked.sort(Comparator
+                .comparing(AiRecommendationResponse.Item::score, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(AiRecommendationResponse.Item::jobId, Comparator.nullsLast(Comparator.naturalOrder())));
+        return new RerankResult(
+                reranked,
+                adjustments,
+                new BehaviorSummary(
+                        windowDays,
+                        summaryRow.savedCount(),
+                        summaryRow.appliedCount(),
+                        summaryRow.skippedCount(),
+                        summaryRow.viewedCount(),
+                        adjustedCount));
+    }
+
+    private static BehaviorAdjustment adjustmentFor(HanhDongPhanHoi action, Double maxSimilarity) {
+        if (action == HanhDongPhanHoi.SKIP) {
+            return new BehaviorAdjustment(DELTA_SKIP, "SKIPPED", "Đã bỏ qua trước đó (-10đ)");
+        }
+        if (action == HanhDongPhanHoi.SAVE) {
+            return new BehaviorAdjustment(DELTA_SIMILAR_HIGH, "SAVED", "Đã lưu trước đó (+3đ)");
+        }
+        if (action == HanhDongPhanHoi.APPLY) {
+            return new BehaviorAdjustment(DELTA_SIMILAR_HIGH, "APPLIED", "Đã ứng tuyển gần đây (+3đ)");
         }
         if (maxSimilarity != null) {
             if (maxSimilarity >= SIMILARITY_THRESHOLD_HIGH) {
-                return DELTA_SIMILAR_HIGH;
+                return new BehaviorAdjustment(
+                        DELTA_SIMILAR_HIGH,
+                        "SIMILAR_HIGH",
+                        "Rất tương đồng với tin bạn đã lưu/ứng tuyển (+3đ)");
             }
             if (maxSimilarity >= SIMILARITY_THRESHOLD_LOW) {
-                return DELTA_SIMILAR_LOW;
+                return new BehaviorAdjustment(
+                        DELTA_SIMILAR_LOW,
+                        "SIMILAR_MEDIUM",
+                        "Tương tự tin bạn đã lưu/ứng tuyển (+2đ)");
             }
         }
-        return BigDecimal.ZERO;
+        return null;
+    }
+
+    private static BigDecimal deltaFor(HanhDongPhanHoi action, Double maxSimilarity) {
+        BehaviorAdjustment adjustment = adjustmentFor(action, maxSimilarity);
+        return adjustment == null ? BigDecimal.ZERO : adjustment.delta();
     }
 
     private static BigDecimal clamp(BigDecimal score) {

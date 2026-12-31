@@ -293,6 +293,17 @@ export interface RecommendationItem {
   matchedSkills: string[];
   missingSkills: string[];
   deadline: string | null;
+  behaviorDelta?: number | null;
+  behaviorReason?: string | null;
+}
+
+export interface RecommendationBehaviorInsight {
+  windowDays: number;
+  savedCount: number;
+  appliedCount: number;
+  skippedCount: number;
+  viewedCount: number;
+  adjustedItemsCount: number;
 }
 
 export interface RecommendationFallbackJob {
@@ -314,6 +325,7 @@ export interface RecommendationResponse {
     mostViewedJobs: RecommendationFallbackJob[] | null;
   } | null;
   suggestedSkills: string[];
+  behaviorInsight?: RecommendationBehaviorInsight | null;
 }
 
 export interface RecommendationRefreshResponse {
@@ -595,6 +607,20 @@ export interface AdminUserItem {
   createdAt: string;
 }
 
+export interface AdminAiTelemetry {
+  totalFeedbackEvents: number;
+  viewFeedbackCount: number;
+  saveFeedbackCount: number;
+  applyFeedbackCount: number;
+  skipFeedbackCount: number;
+  extractedSkillsCount: number;
+  manualSkillsCount: number;
+  extractedSkillRatio: number;
+  profileVectorsCount: number;
+  jobVectorsCount: number;
+  modelVersion: string;
+}
+
 export interface AdminStatsResponse {
   totalJobs: number;
   draftJobs: number;
@@ -614,6 +640,7 @@ export interface AdminStatsResponse {
   rejectedApplications: number;
   withdrawnApplications: number;
   totalCvs: number;
+  aiTelemetry?: AdminAiTelemetry | null;
 }
 
 export interface AdminPendingJobItem {

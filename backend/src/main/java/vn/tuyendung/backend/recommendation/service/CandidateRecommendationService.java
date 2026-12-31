@@ -117,7 +117,20 @@ public class CandidateRecommendationService {
         }
 
         // Re-ranking hành vi (M34, §1.1.6) chạy TRƯỚC khi lọc ngưỡng BR-09 (≥ 40%) và cắt Top-10.
-        List<AiRecommendationResponse.Item> reranked = behaviorReranker.rerank(profileId, scored);
+        RecommendationBehaviorReranker.RerankResult rerankResult =
+                behaviorReranker.rerankWithDetails(profileId, scored);
+        List<AiRecommendationResponse.Item> reranked;
+        Map<Long, RecommendationBehaviorReranker.BehaviorAdjustment> adjustments;
+        RecommendationBehaviorReranker.BehaviorSummary behaviorSummary;
+        if (rerankResult != null) {
+            reranked = rerankResult.items();
+            adjustments = rerankResult.adjustments() == null ? Map.of() : rerankResult.adjustments();
+            behaviorSummary = rerankResult.summary();
+        } else {
+            reranked = behaviorReranker.rerank(profileId, scored);
+            adjustments = Map.of();
+            behaviorSummary = null;
+        }
         List<AiRecommendationResponse.Item> matchedAll = reranked.stream()
                 .filter(item -> item != null && item.score() != null
                         && item.score().compareTo(MATCH_THRESHOLD) >= 0)
@@ -138,10 +151,15 @@ public class CandidateRecommendationService {
                         JobSummaryData::jobId, summary -> summary, (left, right) -> left));
 
         List<RecommendationItemResponse> items = new ArrayList<>();
+        int displayedAdjustedCount = 0;
         for (AiRecommendationResponse.Item item : matched) {
             JobSummaryData summary = summaries.get(item.jobId());
             if (summary == null) {
                 continue;
+            }
+            RecommendationBehaviorReranker.BehaviorAdjustment adjustment = adjustments.get(item.jobId());
+            if (adjustment != null && adjustment.delta() != null && adjustment.delta().signum() != 0) {
+                displayedAdjustedCount++;
             }
             items.add(new RecommendationItemResponse(
                     item.jobId(),
@@ -150,15 +168,28 @@ public class CandidateRecommendationService {
                     item.score(),
                     nullToEmpty(item.matchedSkills()),
                     includeMissingSkills ? nullToEmpty(item.missingSkills()) : List.of(),
-                    summary.deadline()));
+                    summary.deadline(),
+                    adjustment == null ? null : adjustment.delta(),
+                    adjustment == null ? null : adjustment.reasonLabel()));
         }
+
+        RecommendationResponse.BehaviorInsight behaviorInsight = behaviorSummary == null
+                ? null
+                : new RecommendationResponse.BehaviorInsight(
+                        behaviorSummary.windowDays(),
+                        behaviorSummary.savedCount(),
+                        behaviorSummary.appliedCount(),
+                        behaviorSummary.skippedCount(),
+                        behaviorSummary.viewedCount(),
+                        displayedAdjustedCount);
 
         return new RecommendationResponse(
                 OffsetDateTime.now(),
                 null,
                 items,
                 null,
-                List.of());
+                List.of(),
+                behaviorInsight);
     }
 
     /**

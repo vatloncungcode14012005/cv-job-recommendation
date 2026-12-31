@@ -14,6 +14,19 @@ public record RecommendationItemResponse(
         BigDecimal score,
         List<String> matchedSkills,
         List<String> missingSkills,
-        LocalDate deadline
+        LocalDate deadline,
+        BigDecimal behaviorDelta,
+        String behaviorReason
 ) {
+
+    public RecommendationItemResponse(
+            Long jobId,
+            String title,
+            String company,
+            BigDecimal score,
+            List<String> matchedSkills,
+            List<String> missingSkills,
+            LocalDate deadline) {
+        this(jobId, title, company, score, matchedSkills, missingSkills, deadline, null, null);
+    }
 }

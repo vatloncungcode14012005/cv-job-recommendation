@@ -17,13 +17,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import vn.tuyendung.backend.admin.dto.AdminThongKeResponse;
 import vn.tuyendung.backend.auth.entity.TrangThaiTaiKhoan;
+import vn.tuyendung.backend.candidate.entity.HanhDongPhanHoi;
+import vn.tuyendung.backend.candidate.entity.NguonKyNang;
 import vn.tuyendung.backend.job.entity.TrangThaiTin;
 import vn.tuyendung.backend.candidate.entity.TrangThaiUngTuyen;
 import vn.tuyendung.backend.auth.entity.VaiTroTaiKhoan;
 import vn.tuyendung.backend.candidate.repository.CvRepository;
 import vn.tuyendung.backend.candidate.repository.HoSoUngTuyenRepository;
+import vn.tuyendung.backend.candidate.repository.KyNangUngVienRepository;
+import vn.tuyendung.backend.candidate.repository.PhanHoiRepository;
 import vn.tuyendung.backend.auth.repository.TaiKhoanRepository;
 import vn.tuyendung.backend.job.repository.TinTuyenDungRepository;
+import vn.tuyendung.backend.recommendation.repository.EmbeddingRepository;
 
 @ExtendWith(MockitoExtension.class)
 class AdminThongKeServiceTest {
@@ -36,6 +41,12 @@ class AdminThongKeServiceTest {
     private HoSoUngTuyenRepository hoSoUngTuyenRepository;
     @Mock
     private CvRepository cvRepository;
+    @Mock
+    private PhanHoiRepository phanHoiRepository;
+    @Mock
+    private KyNangUngVienRepository kyNangUngVienRepository;
+    @Mock
+    private EmbeddingRepository embeddingRepository;
 
     private AdminThongKeService service;
 
@@ -45,7 +56,10 @@ class AdminThongKeServiceTest {
                 tinTuyenDungRepository,
                 taiKhoanRepository,
                 hoSoUngTuyenRepository,
-                cvRepository
+                cvRepository,
+                phanHoiRepository,
+                kyNangUngVienRepository,
+                embeddingRepository
         );
     }
 
@@ -74,6 +88,17 @@ class AdminThongKeServiceTest {
 
         when(cvRepository.countActive()).thenReturn(80L);
 
+        Map<HanhDongPhanHoi, Long> feedbackCounts = new LinkedHashMap<>();
+        feedbackCounts.put(HanhDongPhanHoi.VIEW, 120L);
+        feedbackCounts.put(HanhDongPhanHoi.SAVE, 35L);
+        feedbackCounts.put(HanhDongPhanHoi.APPLY, 20L);
+        feedbackCounts.put(HanhDongPhanHoi.SKIP, 15L);
+        when(phanHoiRepository.countAllByAction()).thenReturn(feedbackCounts);
+        when(kyNangUngVienRepository.countBySource(NguonKyNang.EXTRACTED)).thenReturn(150L);
+        when(kyNangUngVienRepository.countBySource(NguonKyNang.MANUAL)).thenReturn(50L);
+        when(embeddingRepository.countStats()).thenReturn(
+                new EmbeddingRepository.EmbeddingStats(42L, 88L, "paraphrase-multilingual-MiniLM-L12-v2"));
+
         AdminThongKeResponse result = service.thongKe();
 
         assertThat(result.totalJobs()).isEqualTo(200L);
@@ -97,6 +122,19 @@ class AdminThongKeServiceTest {
         assertThat(result.withdrawnApplications()).isEqualTo(2L);
 
         assertThat(result.totalCvs()).isEqualTo(80L);
+
+        assertThat(result.aiTelemetry()).isNotNull();
+        assertThat(result.aiTelemetry().totalFeedbackEvents()).isEqualTo(190L);
+        assertThat(result.aiTelemetry().viewFeedbackCount()).isEqualTo(120L);
+        assertThat(result.aiTelemetry().saveFeedbackCount()).isEqualTo(35L);
+        assertThat(result.aiTelemetry().applyFeedbackCount()).isEqualTo(20L);
+        assertThat(result.aiTelemetry().skipFeedbackCount()).isEqualTo(15L);
+        assertThat(result.aiTelemetry().extractedSkillsCount()).isEqualTo(150L);
+        assertThat(result.aiTelemetry().manualSkillsCount()).isEqualTo(50L);
+        assertThat(result.aiTelemetry().extractedSkillRatio()).isEqualTo(75.0);
+        assertThat(result.aiTelemetry().profileVectorsCount()).isEqualTo(42L);
+        assertThat(result.aiTelemetry().jobVectorsCount()).isEqualTo(88L);
+        assertThat(result.aiTelemetry().modelVersion()).isEqualTo("paraphrase-multilingual-MiniLM-L12-v2");
     }
 
     @Test
@@ -107,6 +145,9 @@ class AdminThongKeServiceTest {
         when(taiKhoanRepository.countByRole(any())).thenReturn(0L);
         when(hoSoUngTuyenRepository.demHoSoTheoTrangThai()).thenReturn(Map.of());
         when(cvRepository.countActive()).thenReturn(0L);
+        when(phanHoiRepository.countAllByAction()).thenReturn(Map.of());
+        when(kyNangUngVienRepository.countBySource(any())).thenReturn(0L);
+        when(embeddingRepository.countStats()).thenReturn(EmbeddingRepository.EmbeddingStats.empty());
 
         AdminThongKeResponse result = service.thongKe();
 
@@ -114,5 +155,8 @@ class AdminThongKeServiceTest {
         assertThat(result.totalCandidates()).isZero();
         assertThat(result.totalApplications()).isZero();
         assertThat(result.totalCvs()).isZero();
+        assertThat(result.aiTelemetry().totalFeedbackEvents()).isZero();
+        assertThat(result.aiTelemetry().extractedSkillRatio()).isZero();
+        assertThat(result.aiTelemetry().modelVersion()).isEqualTo("paraphrase-multilingual-MiniLM-L12-v2");
     }
 }

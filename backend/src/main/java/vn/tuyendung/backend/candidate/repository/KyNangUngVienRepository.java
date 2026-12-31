@@ -15,6 +15,8 @@ public interface KyNangUngVienRepository extends JpaRepository<KyNangUngVien, Lo
 
     long countByHoSoProfileId(Long profileId);
 
+    long countBySource(NguonKyNang source);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from KyNangUngVien k where k.hoSo.profileId = :profileId")
     int deleteByProfile(@Param("profileId") Long profileId);

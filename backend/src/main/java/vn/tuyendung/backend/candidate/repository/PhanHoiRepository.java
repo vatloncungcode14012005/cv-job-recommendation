@@ -5,6 +5,7 @@ import java.sql.Date;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -209,6 +210,61 @@ public class PhanHoiRepository {
 
     /** Độ tương đồng tối đa giữa một tin ứng viên và tập tin đã SAVE/APPLY. */
     public record JobSimilarity(Long jobId, double similarity) {
+    }
+
+    /** Tóm tắt phản hồi gần nhất theo từng tin của ứng viên trong cửa sổ thời gian. */
+    public record BehaviorSummaryRow(
+            long savedCount,
+            long appliedCount,
+            long skippedCount,
+            long viewedCount
+    ) {
+        public static BehaviorSummaryRow empty() {
+            return new BehaviorSummaryRow(0L, 0L, 0L, 0L);
+        }
+    }
+
+    /** Đếm số lượng tin theo hành động gần nhất của ứng viên kể từ {@code since}. */
+    public BehaviorSummaryRow countRecentBehaviorSummary(Long profileId, OffsetDateTime since) {
+        if (profileId == null || since == null) {
+            return BehaviorSummaryRow.empty();
+        }
+        String sql = """
+                SELECT action::text AS action, COUNT(*) AS cnt
+                FROM (
+                    SELECT DISTINCT ON (job_id) job_id, action
+                    FROM phan_hoi
+                    WHERE profile_id = ?
+                      AND created_at >= ?
+                    ORDER BY job_id, created_at DESC, feedback_id DESC
+                ) latest_actions
+                GROUP BY action
+                """;
+        EnumMap<HanhDongPhanHoi, Long> counts = new EnumMap<>(HanhDongPhanHoi.class);
+        jdbcTemplate.query(sql, (resultSet) -> {
+            String actionStr = resultSet.getString("action");
+            if (actionStr != null) {
+                counts.put(HanhDongPhanHoi.valueOf(actionStr), resultSet.getLong("cnt"));
+            }
+        }, profileId, since);
+        return new BehaviorSummaryRow(
+                counts.getOrDefault(HanhDongPhanHoi.SAVE, 0L),
+                counts.getOrDefault(HanhDongPhanHoi.APPLY, 0L),
+                counts.getOrDefault(HanhDongPhanHoi.SKIP, 0L),
+                counts.getOrDefault(HanhDongPhanHoi.VIEW, 0L));
+    }
+
+    /** Đếm toàn bộ sự kiện trong {@code phan_hoi} theo loại hành động (dành cho thống kê quản trị). */
+    public Map<HanhDongPhanHoi, Long> countAllByAction() {
+        String sql = "SELECT action::text AS action, COUNT(*) AS cnt FROM phan_hoi GROUP BY action";
+        EnumMap<HanhDongPhanHoi, Long> counts = new EnumMap<>(HanhDongPhanHoi.class);
+        jdbcTemplate.query(sql, (resultSet) -> {
+            String actionStr = resultSet.getString("action");
+            if (actionStr != null) {
+                counts.put(HanhDongPhanHoi.valueOf(actionStr), resultSet.getLong("cnt"));
+            }
+        });
+        return counts;
     }
 
     /** M35 — một tin đang lưu kèm công ty, ngành nghề và thời điểm lưu. */

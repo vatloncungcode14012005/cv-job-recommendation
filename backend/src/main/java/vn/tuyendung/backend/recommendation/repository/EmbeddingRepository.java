@@ -90,4 +90,27 @@ public class EmbeddingRepository {
                 profileId);
         return values.stream().filter(java.util.Objects::nonNull).findFirst();
     }
+
+    /** Thống kê kho vector ngữ nghĩa phục vụ theo dõi vận hành AI (M-A2). */
+    public record EmbeddingStats(long profileVectorsCount, long jobVectorsCount, String latestModelName) {
+        public static EmbeddingStats empty() {
+            return new EmbeddingStats(0L, 0L, null);
+        }
+    }
+
+    public EmbeddingStats countStats() {
+        List<EmbeddingStats> rows = jdbcTemplate.query(
+                """
+                SELECT
+                    COUNT(*) FILTER (WHERE profile_id IS NOT NULL) AS profile_vectors,
+                    COUNT(*) FILTER (WHERE job_id IS NOT NULL) AS job_vectors,
+                    MAX(model_name) AS latest_model
+                FROM embedding
+                """,
+                (resultSet, rowNum) -> new EmbeddingStats(
+                        resultSet.getLong("profile_vectors"),
+                        resultSet.getLong("job_vectors"),
+                        resultSet.getString("latest_model")));
+        return rows.isEmpty() || rows.get(0) == null ? EmbeddingStats.empty() : rows.get(0);
+    }
 }
