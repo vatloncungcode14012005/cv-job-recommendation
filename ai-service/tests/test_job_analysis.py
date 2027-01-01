@@ -231,3 +231,24 @@ def test_analyze_backfills_min_experience_and_job_level_when_omitted(fake_embedd
     assert body["skills"] == ["Java", "Spring Boot"]
     assert "Cap bac: SENIOR" in fake_embedder.texts[0]
     assert "Kinh nghiem toi thieu: 3.0 nam" in fake_embedder.texts[0]
+
+
+def test_analyze_accepts_null_required_skills(fake_embedder: FakeEmbedder) -> None:
+    response = client.post(
+        PATH,
+        json={
+            "job_id": 789,
+            "title": "Backend Developer",
+            "description": "Phát triển API bằng Java và Spring Boot.",
+            "required_skills": None,
+            "skills": ["Java"],
+            "skill_catalog": CATALOG,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["dimension"] == DIMENSION == 384
+    assert len(body["vector"]) == DIMENSION
+    assert "Java" in body["skills"]
+    assert "Spring Boot" in body["skills"]

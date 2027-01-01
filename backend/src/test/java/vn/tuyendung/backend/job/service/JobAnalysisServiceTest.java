@@ -122,6 +122,23 @@ class JobAnalysisServiceTest {
     }
 
     @Test
+    void analyzeCoalescesNullRequiredSkillsToEmptyString() {
+        TinTuyenDung tin = tin(101L, TrangThaiTin.APPROVED);
+        tin.setRequiredSkills(null);
+        when(tinTuyenDungRepository.findById(101L)).thenReturn(Optional.of(tin));
+        when(tinKyNangRepository.findByJobId(101L)).thenReturn(List.of());
+        when(skillCatalogRepository.findActiveSkills()).thenReturn(catalog());
+        when(skillCatalogRepository.findNameById(1L)).thenReturn("Công nghệ thông tin");
+        when(aiJobAnalysisClient.analyze(any(AiJobAnalysisRequest.class))).thenReturn(response(List.of("Java")));
+
+        service.analyze(101L);
+
+        ArgumentCaptor<AiJobAnalysisRequest> captor = ArgumentCaptor.forClass(AiJobAnalysisRequest.class);
+        verify(aiJobAnalysisClient).analyze(captor.capture());
+        assertThat(captor.getValue().requiredSkills()).isEqualTo("");
+    }
+
+    @Test
     void analyzeSkipsWhenJobMissing() {
         when(tinTuyenDungRepository.findById(999L)).thenReturn(Optional.empty());
 

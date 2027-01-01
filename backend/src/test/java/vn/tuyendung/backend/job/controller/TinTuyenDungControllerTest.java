@@ -87,6 +87,7 @@ class TinTuyenDungControllerTest {
                                                 {
                                                   "title": "Lập trình viên Java",
                                                   "description": "Mô tả công việc",
+                                                  "requiredSkills": "Có kinh nghiệm Java, Spring Boot",
                                                   "location": "Hà Nội",
                                                   "workType": "FULLTIME",
                                                   "industryId": 1,
@@ -111,6 +112,7 @@ class TinTuyenDungControllerTest {
                                                 {
                                                   "title": "   ",
                                                   "description": "Mô tả",
+                                                  "requiredSkills": "Có kinh nghiệm Java",
                                                   "location": "Hà Nội",
                                                   "workType": "FULLTIME",
                                                   "industryId": 1
@@ -120,6 +122,29 @@ class TinTuyenDungControllerTest {
                                 .andExpect(jsonPath("$.error.code").value("AUTH_VALIDATION_ERROR"))
                                 .andExpect(jsonPath("$.error.message")
                                                 .value("Vui lòng nhập chức danh tin tuyển dụng."));
+        }
+
+        @Test
+        void postReturns400WhenRequiredSkillsBlank() throws Exception {
+                authenticateAsEmployer();
+
+                mockMvc.perform(post("/api/v1/employers/me/jobs")
+                                .header("Authorization", "Bearer token")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                                {
+                                                  "title": "Lập trình viên Java",
+                                                  "description": "Mô tả",
+                                                  "requiredSkills": "   ",
+                                                  "location": "Hà Nội",
+                                                  "workType": "FULLTIME",
+                                                  "industryId": 1
+                                                }
+                                                """))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.error.code").value("AUTH_VALIDATION_ERROR"))
+                                .andExpect(jsonPath("$.error.message")
+                                                .value("Vui lòng nhập yêu cầu ứng viên."));
         }
 
         @Test
@@ -136,6 +161,7 @@ class TinTuyenDungControllerTest {
                                                 {
                                                   "title": "Lập trình viên Java",
                                                   "description": "Mô tả",
+                                                  "requiredSkills": "Java, PostgreSQL",
                                                   "location": "Hà Nội",
                                                   "workType": "FULLTIME",
                                                   "industryId": 1
@@ -158,6 +184,7 @@ class TinTuyenDungControllerTest {
                                                 {
                                                   "title": "Lập trình viên Java",
                                                   "description": "Mô tả mới",
+                                                  "requiredSkills": "Java, Spring Boot",
                                                   "location": "Hà Nội",
                                                   "workType": "FULLTIME",
                                                   "industryId": 1
@@ -182,6 +209,7 @@ class TinTuyenDungControllerTest {
                                                 {
                                                   "title": "Lập trình viên Java",
                                                   "description": "Mô tả",
+                                                  "requiredSkills": "Java, Spring Boot",
                                                   "location": "Hà Nội",
                                                   "workType": "FULLTIME",
                                                   "industryId": 1

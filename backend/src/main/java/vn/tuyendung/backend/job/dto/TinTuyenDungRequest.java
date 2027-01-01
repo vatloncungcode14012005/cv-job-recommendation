@@ -31,6 +31,7 @@ public class TinTuyenDungRequest {
     @NotBlank(message = "Vui lòng nhập mô tả công việc.")
     private String description;
 
+    @NotBlank(message = "Vui lòng nhập yêu cầu ứng viên.")
     private String requiredSkills;
 
     @DecimalMin(value = "0.0", message = "Kinh nghiệm tối thiểu không được âm.")

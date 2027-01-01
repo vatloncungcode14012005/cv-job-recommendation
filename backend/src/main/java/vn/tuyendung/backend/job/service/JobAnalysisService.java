@@ -132,9 +132,9 @@ public class JobAnalysisService {
 
         return new AiJobAnalysisRequest(
                 tin.getJobId(),
-                tin.getTitle(),
-                tin.getDescription(),
-                tin.getRequiredSkills(),
+                tin.getTitle() == null ? "" : tin.getTitle(),
+                tin.getDescription() == null ? "" : tin.getDescription(),
+                tin.getRequiredSkills() == null ? "" : tin.getRequiredSkills(),
                 kyNangDaChon,
                 tin.getMinExperience(),
                 tin.getJobLevel() != null ? tin.getJobLevel().name() : null,

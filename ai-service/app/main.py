@@ -53,9 +53,9 @@ class SkillCatalogItem(BaseModel):
 
 class JobAnalysisRequest(BaseModel):
     job_id: int | None = None
-    title: str = ""
-    description: str = ""
-    required_skills: str = ""
+    title: str | None = ""
+    description: str | None = ""
+    required_skills: str | None = ""
     skills: list[str] = Field(default_factory=list, description="Kỹ năng nhà tuyển dụng đã chọn")
     min_experience: float | None = None
     job_level: str | None = None

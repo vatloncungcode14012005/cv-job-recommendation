@@ -194,7 +194,8 @@ public class TinTuyenDungService {
 
     /**
      * M24 — danh sách tin của công ty thuộc tài khoản, kèm trạng thái và số hồ sơ ứng tuyển
-     * (không tính hồ sơ đã rút). Sắp theo lần cập nhật gần nhất; lọc theo trạng thái nếu có.
+     * (không tính hồ sơ đã rút). Sắp theo số hồ sơ ứng tuyển giảm dần rồi tới lần cập nhật gần nhất;
+     * lọc theo trạng thái nếu có.
      */
     @Transactional(readOnly = true)
     public TinTuyenDungPageResponse list(Long accountId, String status, int page, int size) {
@@ -207,10 +208,10 @@ public class TinTuyenDungService {
         Pageable pageable = PageRequest.of(soTrang, kichThuoc);
 
         Page<TinTuyenDung> ketQua = loc == null
-                ? tinTuyenDungRepository.findByCompanyIdOrderByUpdatedAtDescJobIdDesc(
+                ? tinTuyenDungRepository.findByCompanyIdOrderByApplicationCountDesc(
                         company.getCompanyId(), pageable)
-                : tinTuyenDungRepository.findByCompanyIdAndStatusOrderByUpdatedAtDescJobIdDesc(
-                        company.getCompanyId(), loc, pageable);
+                : tinTuyenDungRepository.findByCompanyIdAndStatusOrderByApplicationCountDesc(
+                        company.getCompanyId(), loc.name(), pageable);
 
         List<Long> jobIds = ketQua.getContent().stream().map(TinTuyenDung::getJobId).toList();
         Map<Long, Long> soHoSo = hoSoUngTuyenRepository.demHoSoTheoJobIds(jobIds);
@@ -230,8 +231,8 @@ public class TinTuyenDungService {
 
     private void applyRequest(TinTuyenDung tin, TinTuyenDungRequest request) {
         tin.setTitle(request.getTitle().trim());
-        tin.setDescription(request.getDescription());
-        tin.setRequiredSkills(request.getRequiredSkills());
+        tin.setDescription(request.getDescription().trim());
+        tin.setRequiredSkills(request.getRequiredSkills() == null ? null : request.getRequiredSkills().trim());
         tin.setMinExperience(request.getMinExperience());
         tin.setJobLevel(parseJobLevel(request.getJobLevel()));
         tin.setLocation(request.getLocation().trim());
@@ -354,11 +355,12 @@ public class TinTuyenDungService {
     private void validateRequiredForSubmit(TinTuyenDung tin, Long jobId) {
         if (tin.getTitle() == null || tin.getTitle().isBlank()
                 || tin.getDescription() == null || tin.getDescription().isBlank()
+                || tin.getRequiredSkills() == null || tin.getRequiredSkills().isBlank()
                 || tin.getLocation() == null || tin.getLocation().isBlank()
                 || tin.getWorkType() == null
                 || tin.getIndustryId() == null) {
             throw new AuthException(HttpStatus.BAD_REQUEST, "TIN_REQUIRED_FIELDS",
-                    "Vui lòng nhập chức danh, mô tả và ít nhất một yêu cầu kỹ năng.");
+                    "Vui lòng nhập đầy đủ chức danh, mô tả, yêu cầu ứng viên và ít nhất một kỹ năng.");
         }
         if (tinKyNangRepository.countByJobId(jobId) <= 0) {
             throw new AuthException(HttpStatus.BAD_REQUEST, "TIN_SKILL_REQUIRED",

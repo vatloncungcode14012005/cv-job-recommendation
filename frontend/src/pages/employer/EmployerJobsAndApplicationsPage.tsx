@@ -54,6 +54,8 @@ export function EmployerJobsAndApplicationsPage() {
   const [nextStatus, setNextStatus] = useState<ApplicationStatus | ''>('');
   const [statusNote, setStatusNote] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [closingJob, setClosingJob] = useState<EmployerJobListItem | null>(null);
+  const [closingInProgress, setClosingInProgress] = useState(false);
 
   const fetchJobs = useCallback(
     async (page: number, status: string) => {
@@ -123,13 +125,18 @@ export function EmployerJobsAndApplicationsPage() {
     }
   }, [fetchApplications, selectedJob]);
 
-  const handleCloseJob = async (jobId: number) => {
+  const handleConfirmCloseJob = async () => {
+    if (!closingJob) return;
+    setClosingInProgress(true);
     try {
-      await apiClient.post(`/api/v1/employers/me/jobs/${jobId}/close`);
+      await apiClient.post(`/api/v1/employers/me/jobs/${closingJob.jobId}/close`);
       showToast('info', 'Đã đóng tin tuyển dụng.');
+      setClosingJob(null);
       await fetchJobs(jobsPage?.page ?? 0, statusFilter);
     } catch (err) {
       showToast('error', err instanceof ApiClientError ? err.userMessage : 'Không thể đóng tin.');
+    } finally {
+      setClosingInProgress(false);
     }
   };
 
@@ -236,25 +243,30 @@ export function EmployerJobsAndApplicationsPage() {
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Cột trái: Danh sách tin của công ty */}
         <section className="ui-card p-5 lg:col-span-5">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-[#17112B]">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F4F1FF] text-[#6D4AFF]">
-                <Briefcase className="h-4 w-4" />
-              </span>
-              Danh sách tin ({jobsPage?.totalItems ?? 0})
-            </h2>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="ui-input w-auto px-3 py-1.5 text-xs font-medium"
-            >
-              <option value="">Tất cả trạng thái</option>
-              {(Object.keys(JOB_STATUS_META) as JobStatus[]).map((st) => (
-                <option key={st} value={st}>
-                  {JOB_STATUS_META[st].label}
-                </option>
-              ))}
-            </select>
+          <div className="mb-4 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 whitespace-nowrap text-base font-extrabold text-[#17112B]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F4F1FF] text-[#6D4AFF]">
+                  <Briefcase className="h-4 w-4" />
+                </span>
+                Danh sách tin ({jobsPage?.totalItems ?? 0})
+              </h2>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="ui-input w-auto px-3 py-1.5 text-xs font-medium"
+              >
+                <option value="">Tất cả trạng thái</option>
+                {(Object.keys(JOB_STATUS_META) as JobStatus[]).map((st) => (
+                  <option key={st} value={st}>
+                    {JOB_STATUS_META[st].label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-[11px] text-[#7F7996]">
+              Ưu tiên hiển thị tin có nhiều hồ sơ ứng tuyển nhất lên đầu danh sách.
+            </p>
           </div>
 
           {loadingJobs ? (
@@ -274,10 +286,12 @@ export function EmployerJobsAndApplicationsPage() {
               {jobsPage.items.map((job) => {
                 const isSelected = selectedJob?.jobId === job.jobId;
                 const statusMeta = JOB_STATUS_META[job.status];
+                const hasApplicants = job.applicationCount > 0;
                 return (
                   <div
                     key={job.jobId}
-                    className={`rounded-2xl border p-4 transition ${
+                    onClick={() => setSelectedJob(job)}
+                    className={`cursor-pointer rounded-2xl border p-4 transition ${
                       isSelected
                         ? 'border-[#6D4AFF] bg-[#FAF8FF] ring-2 ring-[#6D4AFF]/15'
                         : 'border-[#EAE6F7] bg-white hover:border-[#D7CCFF]'
@@ -294,8 +308,14 @@ export function EmployerJobsAndApplicationsPage() {
                       <StatusBadge label={statusMeta.label} className={statusMeta.className} />
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-[#6E6887]">
-                      <span className="font-medium text-[#4E4866]">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#6E6887]">
+                      <span
+                        className={
+                          hasApplicants
+                            ? 'inline-flex items-center gap-1 rounded-full bg-[#F4F1FF] px-2.5 py-0.5 font-bold text-[#5B35F5] ring-1 ring-[#D7CCFF]'
+                            : 'font-medium text-[#7F7996]'
+                        }
+                      >
                         {job.applicationCount} hồ sơ ứng tuyển
                       </span>
                       <span>·</span>
@@ -308,7 +328,10 @@ export function EmployerJobsAndApplicationsPage() {
                       </div>
                     )}
 
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div
+                      className="mt-3 flex flex-wrap gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       {(job.status === 'DRAFT' || job.status === 'REJECTED') && (
                         <Link
                           to={`/employer/jobs/${job.jobId}/edit`}
@@ -316,6 +339,15 @@ export function EmployerJobsAndApplicationsPage() {
                         >
                           <Edit3 className="h-3 w-3" />
                           Sửa / Gửi duyệt
+                        </Link>
+                      )}
+                      {job.status !== 'DRAFT' && job.status !== 'REJECTED' && (
+                        <Link
+                          to={`/employer/jobs/${job.jobId}/edit`}
+                          className="inline-flex items-center gap-1 rounded-xl border border-[#E2DDF4] bg-white px-3 py-1.5 text-xs font-semibold text-[#4E4866] hover:border-[#C9B9FF] hover:bg-[#F4F1FF] hover:text-[#5B35F5]"
+                        >
+                          <Eye className="h-3 w-3" />
+                          Xem tin
                         </Link>
                       )}
                       {job.status === 'APPROVED' && (
@@ -329,7 +361,7 @@ export function EmployerJobsAndApplicationsPage() {
                           </Link>
                           <button
                             type="button"
-                            onClick={() => handleCloseJob(job.jobId)}
+                            onClick={() => setClosingJob(job)}
                             className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
                           >
                             <Lock className="h-3 w-3" />
@@ -427,7 +459,7 @@ export function EmployerJobsAndApplicationsPage() {
                               <td className="px-3 py-3.5">
                                 <StatusBadge label={meta.label} className={meta.className} />
                               </td>
-                              <td className="px-3 py-3.5 text-xs text-[#6E6887]">
+                              <td className="whitespace-nowrap px-3 py-3.5 text-xs text-[#6E6887]">
                                 {formatDateTime(app.appliedAt)}
                               </td>
                               <td className="px-3 py-3.5 text-right">
@@ -600,6 +632,30 @@ export function EmployerJobsAndApplicationsPage() {
               </div>
             )}
 
+            {appDetail.educations.length > 0 && (
+              <div className="rounded-2xl border border-[#EAE6F7] p-4">
+                <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#7F7996]">
+                  Học vấn
+                </h4>
+                <ul className="space-y-1.5 text-xs text-[#4E4866]">
+                  {appDetail.educations.map((edu) => (
+                    <li key={edu.eduId}>
+                      <strong className="text-[#17112B]">{edu.school}</strong>
+                      {edu.major ? ` — ${edu.major}` : ''}
+                      {edu.degree ? ` (${edu.degree})` : ''}
+                      {(edu.startDate || edu.endDate) && (
+                        <>
+                          {' '}
+                          ({formatDate(edu.startDate)} –{' '}
+                          {edu.endDate ? formatDate(edu.endDate) : 'Hiện tại'})
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {/* Cập nhật trạng thái hợp lệ */}
             <div className="rounded-2xl border border-[#D7CCFF] bg-[#FAF8FF] p-4">
               <h4 className="mb-2.5 text-sm font-extrabold text-[#17112B]">
@@ -646,6 +702,40 @@ export function EmployerJobsAndApplicationsPage() {
             </div>
           </div>
         ) : null}
+      </Modal>
+
+      {/* Modal xác nhận đóng tin tuyển dụng */}
+      <Modal
+        open={closingJob != null}
+        title="Xác nhận đóng tin tuyển dụng"
+        onClose={() => !closingInProgress && setClosingJob(null)}
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4 text-sm text-[#4E4866]">
+          <p>
+            Bạn có chắc muốn đóng tin{' '}
+            <strong className="text-[#17112B]">{closingJob?.title}</strong>? Tin đã đóng sẽ ngừng
+            nhận hồ sơ ứng tuyển, bị loại khỏi gợi ý AI và không thể mở lại.
+          </p>
+          <div className="flex justify-end gap-2.5">
+            <button
+              type="button"
+              disabled={closingInProgress}
+              onClick={() => setClosingJob(null)}
+              className="rounded-xl border border-[#E2DDF4] bg-white px-4 py-2 text-xs font-bold text-[#4E4866] hover:bg-[#FAF9FE]"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              disabled={closingInProgress}
+              onClick={handleConfirmCloseJob}
+              className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-60"
+            >
+              {closingInProgress ? 'Đang đóng...' : 'Xác nhận đóng tin'}
+            </button>
+          </div>
+        </div>
       </Modal>
     </div>
   );

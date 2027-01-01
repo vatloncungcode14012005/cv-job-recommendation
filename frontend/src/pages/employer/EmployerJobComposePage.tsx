@@ -24,7 +24,7 @@ import type {
   JobStatus,
   WorkType,
 } from '../../types/api';
-import { LoadingSpinner, PageHeader, StatusBadge } from '../../components/UiPrimitives';
+import { LoadingSpinner, Modal, PageHeader, StatusBadge } from '../../components/UiPrimitives';
 
 interface SelectedJobSkill {
   categoryId: number;
@@ -73,6 +73,15 @@ export function EmployerJobComposePage() {
   const [pickSkillWeight, setPickSkillWeight] = useState(2);
   const [jobError, setJobError] = useState<string | null>(null);
   const [submittingJob, setSubmittingJob] = useState(false);
+  const [closeModalOpen, setCloseModalOpen] = useState(false);
+
+  const [todayIso] = useState(() => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  });
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -191,10 +200,10 @@ export function EmployerJobComposePage() {
   const buildJobPayload = (): EmployerJobRequest => ({
     title: title.trim(),
     description: description.trim(),
-    requiredSkills: requiredSkillsText.trim() || null,
+    requiredSkills: requiredSkillsText.trim(),
     minExperience: minExperience.trim() === '' ? null : Number(minExperience),
     jobLevel: jobLevel || null,
-    location: location.trim() || null,
+    location: location.trim(),
     salaryMin: salaryMin.trim() === '' ? null : Number(salaryMin),
     salaryMax: salaryMax.trim() === '' ? null : Number(salaryMax),
     workType,
@@ -204,6 +213,42 @@ export function EmployerJobComposePage() {
   });
 
   const editable = jobStatus === 'DRAFT' || jobStatus === 'REJECTED';
+
+  const validateJobForm = (requireSkills: boolean): string | null => {
+    if (!companyExists) {
+      return 'Vui lòng hoàn thiện và lưu hồ sơ công ty ở phía trên trước khi đăng tin.';
+    }
+    if (!title.trim()) {
+      return 'Vui lòng nhập chức danh tin tuyển dụng.';
+    }
+    if (!jobIndustryId) {
+      return 'Vui lòng chọn ngành nghề.';
+    }
+    if (!location.trim()) {
+      return 'Vui lòng nhập địa điểm làm việc.';
+    }
+    if (!description.trim()) {
+      return 'Vui lòng nhập mô tả công việc.';
+    }
+    if (!requiredSkillsText.trim()) {
+      return 'Vui lòng nhập yêu cầu ứng viên.';
+    }
+    const minSal = salaryMin.trim() === '' ? null : Number(salaryMin);
+    const maxSal = salaryMax.trim() === '' ? null : Number(salaryMax);
+    if ((minSal != null && minSal < 0) || (maxSal != null && maxSal < 0)) {
+      return 'Mức lương không được âm.';
+    }
+    if (minSal != null && maxSal != null && minSal > maxSal) {
+      return 'Lương tối thiểu không được lớn hơn lương tối đa.';
+    }
+    if (deadline && deadline < todayIso) {
+      return 'Hạn nộp hồ sơ không được ở quá khứ.';
+    }
+    if (requireSkills && selectedSkills.length === 0) {
+      return UI_MESSAGES.MSG_10;
+    }
+    return null;
+  };
 
   const persistJob = async (): Promise<EmployerJobResponse> => {
     const payload = buildJobPayload();
@@ -218,8 +263,9 @@ export function EmployerJobComposePage() {
 
   const handleSaveDraft = async () => {
     setJobError(null);
-    if (!title.trim()) {
-      setJobError('Vui lòng nhập chức danh tin tuyển dụng.');
+    const validationError = validateJobForm(false);
+    if (validationError) {
+      setJobError(validationError);
       return;
     }
     setSubmittingJob(true);
@@ -240,12 +286,9 @@ export function EmployerJobComposePage() {
 
   const handleSubmitForReview = async () => {
     setJobError(null);
-    if (!companyExists) {
-      setJobError('Vui lòng hoàn thiện và lưu hồ sơ công ty ở phía trên trước khi gửi duyệt.');
-      return;
-    }
-    if (!title.trim() || !description.trim() || selectedSkills.length === 0) {
-      setJobError(UI_MESSAGES.MSG_10);
+    const validationError = validateJobForm(true);
+    if (validationError) {
+      setJobError(validationError);
       return;
     }
 
@@ -271,6 +314,7 @@ export function EmployerJobComposePage() {
         `/api/v1/employers/me/jobs/${currentJobId}/close`
       );
       setJobStatus(updated.status);
+      setCloseModalOpen(false);
       showToast('info', 'Đã đóng tin tuyển dụng.');
     } catch (err) {
       showToast('error', err instanceof ApiClientError ? err.userMessage : 'Không thể đóng tin.');
@@ -482,7 +526,9 @@ export function EmployerJobComposePage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-[#3C3554]">Ngành nghề</label>
+            <label className="mb-1.5 block text-xs font-bold text-[#3C3554]">
+              Ngành nghề <span className="text-rose-600">*</span>
+            </label>
             <select
               disabled={!editable}
               value={jobIndustryId}
@@ -517,7 +563,7 @@ export function EmployerJobComposePage() {
 
           <div>
             <label className="mb-1.5 block text-xs font-bold text-[#3C3554]">
-              Hình thức làm việc
+              Hình thức làm việc <span className="text-rose-600">*</span>
             </label>
             <select
               disabled={!editable}
@@ -534,7 +580,9 @@ export function EmployerJobComposePage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-bold text-[#3C3554]">Địa điểm</label>
+            <label className="mb-1.5 block text-xs font-bold text-[#3C3554]">
+              Địa điểm <span className="text-rose-600">*</span>
+            </label>
             <input
               type="text"
               disabled={!editable}
@@ -565,6 +613,7 @@ export function EmployerJobComposePage() {
             <label className="mb-1.5 block text-xs font-bold text-[#3C3554]">Hạn nộp hồ sơ</label>
             <input
               type="date"
+              min={todayIso}
               disabled={!editable}
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
@@ -617,14 +666,14 @@ export function EmployerJobComposePage() {
 
         <div>
           <label className="mb-1.5 block text-xs font-bold text-[#3C3554]">
-            Yêu cầu ứng viên (mô tả tự do bổ sung)
+            Yêu cầu ứng viên <span className="text-rose-600">*</span>
           </label>
           <textarea
             rows={3}
             disabled={!editable}
             value={requiredSkillsText}
             onChange={(e) => setRequiredSkillsText(e.target.value)}
-            placeholder="VD: Có kinh nghiệm với REST API, Docker, PostgreSQL..."
+            placeholder="VD: Có ít nhất 1 năm kinh nghiệm với REST API, Docker, PostgreSQL..."
             className="ui-input px-3.5 py-2.5 text-sm disabled:bg-[#F6F5FB]"
           />
         </div>
@@ -733,7 +782,7 @@ export function EmployerJobComposePage() {
               <button
                 type="button"
                 disabled={submittingJob}
-                onClick={handleCloseJob}
+                onClick={() => setCloseModalOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100"
               >
                 <Lock className="h-4 w-4" />
@@ -766,6 +815,38 @@ export function EmployerJobComposePage() {
           )}
         </div>
       </section>
+
+      <Modal
+        open={closeModalOpen}
+        title="Xác nhận đóng tin tuyển dụng"
+        onClose={() => !submittingJob && setCloseModalOpen(false)}
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4 text-sm text-[#4E4866]">
+          <p>
+            Bạn có chắc muốn đóng tin <strong className="text-[#17112B]">{title}</strong>? Tin đã
+            đóng sẽ ngừng nhận hồ sơ ứng tuyển, bị loại khỏi gợi ý AI và không thể mở lại.
+          </p>
+          <div className="flex justify-end gap-2.5">
+            <button
+              type="button"
+              disabled={submittingJob}
+              onClick={() => setCloseModalOpen(false)}
+              className="rounded-xl border border-[#E2DDF4] bg-white px-4 py-2 text-xs font-bold text-[#4E4866] hover:bg-[#FAF9FE]"
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              disabled={submittingJob}
+              onClick={handleCloseJob}
+              className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-60"
+            >
+              {submittingJob ? 'Đang đóng...' : 'Xác nhận đóng tin'}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

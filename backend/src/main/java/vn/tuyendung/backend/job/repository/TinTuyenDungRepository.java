@@ -21,12 +21,57 @@ public interface TinTuyenDungRepository extends JpaRepository<TinTuyenDung, Long
 
     Optional<TinTuyenDung> findByJobIdAndCompanyId(Long jobId, Long companyId);
 
-    /** M24 — danh sách tin của công ty, mới cập nhật trước. */
-    Page<TinTuyenDung> findByCompanyIdOrderByUpdatedAtDescJobIdDesc(Long companyId, Pageable pageable);
+    /** M24 — danh sách tin của công ty, ưu tiên tin nhiều hồ sơ ứng tuyển (bỏ WITHDRAWN) trước. */
+    @Query(
+            value = """
+                    SELECT t.*
+                    FROM tin_tuyen_dung t
+                    LEFT JOIN (
+                        SELECT job_id, COUNT(*) AS app_count
+                        FROM ho_so_ung_tuyen
+                        WHERE status <> 'WITHDRAWN'
+                        GROUP BY job_id
+                    ) a ON a.job_id = t.job_id
+                    WHERE t.company_id = :companyId
+                    ORDER BY COALESCE(a.app_count, 0) DESC, t.updated_at DESC, t.job_id DESC
+                    """,
+            countQuery = """
+                    SELECT COUNT(*)
+                    FROM tin_tuyen_dung t
+                    WHERE t.company_id = :companyId
+                    """,
+            nativeQuery = true
+    )
+    Page<TinTuyenDung> findByCompanyIdOrderByApplicationCountDesc(
+            @Param("companyId") Long companyId, Pageable pageable);
 
-    /** M24 — danh sách tin của công ty lọc theo trạng thái (DRAFT/PENDING/...). */
-    Page<TinTuyenDung> findByCompanyIdAndStatusOrderByUpdatedAtDescJobIdDesc(
-            Long companyId, TrangThaiTin status, Pageable pageable);
+    /** M24 — danh sách tin của công ty lọc theo trạng thái, ưu tiên tin nhiều hồ sơ ứng tuyển trước. */
+    @Query(
+            value = """
+                    SELECT t.*
+                    FROM tin_tuyen_dung t
+                    LEFT JOIN (
+                        SELECT job_id, COUNT(*) AS app_count
+                        FROM ho_so_ung_tuyen
+                        WHERE status <> 'WITHDRAWN'
+                        GROUP BY job_id
+                    ) a ON a.job_id = t.job_id
+                    WHERE t.company_id = :companyId
+                      AND t.status = CAST(:status AS trang_thai_tin)
+                    ORDER BY COALESCE(a.app_count, 0) DESC, t.updated_at DESC, t.job_id DESC
+                    """,
+            countQuery = """
+                    SELECT COUNT(*)
+                    FROM tin_tuyen_dung t
+                    WHERE t.company_id = :companyId
+                      AND t.status = CAST(:status AS trang_thai_tin)
+                    """,
+            nativeQuery = true
+    )
+    Page<TinTuyenDung> findByCompanyIdAndStatusOrderByApplicationCountDesc(
+            @Param("companyId") Long companyId,
+            @Param("status") String status,
+            Pageable pageable);
 
     /** M25 — danh sách tin theo trạng thái cho quản trị viên. Tin chờ duyệt sắp theo ngày gửi tăng dần. */
     Page<TinTuyenDung> findByStatusOrderBySubmittedAtAscJobIdAsc(TrangThaiTin status, Pageable pageable);

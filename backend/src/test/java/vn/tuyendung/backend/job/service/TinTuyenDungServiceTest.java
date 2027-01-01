@@ -381,6 +381,20 @@ class TinTuyenDungServiceTest {
     }
 
     @Test
+    void submitRejectsMissingRequiredSkills() {
+        employerAccount();
+        companyProfile();
+        TinTuyenDung tin = draft(100L, TrangThaiTin.DRAFT);
+        tin.setRequiredSkills("   ");
+        when(tinTuyenDungRepository.findByJobIdAndCompanyId(100L, 5L)).thenReturn(Optional.of(tin));
+
+        assertThatThrownBy(() -> service.submit(1L, 100L))
+                .isInstanceOf(AuthException.class)
+                .extracting(exception -> ((AuthException) exception).getCode())
+                .isEqualTo("TIN_REQUIRED_FIELDS");
+    }
+
+    @Test
     void submitRejectsNonSubmittableStatus() {
         employerAccount();
         companyProfile();
@@ -462,7 +476,7 @@ class TinTuyenDungServiceTest {
         TinTuyenDung rejected = draft(101L, TrangThaiTin.REJECTED);
         rejected.setRejectReason("Thiếu mô tả công việc");
         Page<TinTuyenDung> page = new PageImpl<>(List.of(approved, rejected), PageRequest.of(0, 20), 2);
-        when(tinTuyenDungRepository.findByCompanyIdOrderByUpdatedAtDescJobIdDesc(eq(5L), any(Pageable.class)))
+        when(tinTuyenDungRepository.findByCompanyIdOrderByApplicationCountDesc(eq(5L), any(Pageable.class)))
                 .thenReturn(page);
         when(hoSoUngTuyenRepository.demHoSoTheoJobIds(List.of(100L, 101L)))
                 .thenReturn(Map.of(100L, 3L, 101L, 0L));
@@ -486,8 +500,8 @@ class TinTuyenDungServiceTest {
         employerAccount();
         companyProfile();
         TinTuyenDung pending = draft(100L, TrangThaiTin.PENDING);
-        when(tinTuyenDungRepository.findByCompanyIdAndStatusOrderByUpdatedAtDescJobIdDesc(
-                eq(5L), eq(TrangThaiTin.PENDING), any(Pageable.class)))
+        when(tinTuyenDungRepository.findByCompanyIdAndStatusOrderByApplicationCountDesc(
+                eq(5L), eq("PENDING"), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(pending), PageRequest.of(0, 20), 1));
         when(hoSoUngTuyenRepository.demHoSoTheoJobIds(List.of(100L))).thenReturn(Map.of(100L, 1L));
 
@@ -497,7 +511,7 @@ class TinTuyenDungServiceTest {
         assertThat(response.items().get(0).status()).isEqualTo("PENDING");
         assertThat(response.items().get(0).applicationCount()).isEqualTo(1L);
         verify(tinTuyenDungRepository, never())
-                .findByCompanyIdOrderByUpdatedAtDescJobIdDesc(any(), any());
+                .findByCompanyIdOrderByApplicationCountDesc(any(), any());
     }
 
     @Test
@@ -510,7 +524,7 @@ class TinTuyenDungServiceTest {
                 .extracting(exception -> ((AuthException) exception).getCode())
                 .isEqualTo("TIN_INVALID_STATUS");
         verify(tinTuyenDungRepository, never())
-                .findByCompanyIdOrderByUpdatedAtDescJobIdDesc(any(), any());
+                .findByCompanyIdOrderByApplicationCountDesc(any(), any());
     }
 
     @Test
@@ -528,7 +542,7 @@ class TinTuyenDungServiceTest {
     void listReturnsEmptyPageWhenCompanyHasNoJob() {
         employerAccount();
         companyProfile();
-        when(tinTuyenDungRepository.findByCompanyIdOrderByUpdatedAtDescJobIdDesc(eq(5L), any(Pageable.class)))
+        when(tinTuyenDungRepository.findByCompanyIdOrderByApplicationCountDesc(eq(5L), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
         TinTuyenDungPageResponse response = service.list(1L, null, 0, 20);
@@ -541,14 +555,14 @@ class TinTuyenDungServiceTest {
     void listClampsPageAndSize() {
         employerAccount();
         companyProfile();
-        when(tinTuyenDungRepository.findByCompanyIdOrderByUpdatedAtDescJobIdDesc(eq(5L), any(Pageable.class)))
+        when(tinTuyenDungRepository.findByCompanyIdOrderByApplicationCountDesc(eq(5L), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
         service.list(1L, null, -2, 500);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
         verify(tinTuyenDungRepository)
-                .findByCompanyIdOrderByUpdatedAtDescJobIdDesc(eq(5L), captor.capture());
+                .findByCompanyIdOrderByApplicationCountDesc(eq(5L), captor.capture());
         assertThat(captor.getValue().getPageNumber()).isZero();
         assertThat(captor.getValue().getPageSize()).isEqualTo(100);
     }
@@ -592,6 +606,7 @@ class TinTuyenDungServiceTest {
         tin.setCompanyId(5L);
         tin.setTitle("Lập trình viên Java");
         tin.setDescription("Mô tả công việc");
+        tin.setRequiredSkills("Có kinh nghiệm Java, Spring Boot");
         tin.setLocation("Hà Nội");
         tin.setWorkType(HinhThucLamViec.FULLTIME);
         tin.setIndustryId(1L);
