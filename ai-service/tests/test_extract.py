@@ -265,3 +265,92 @@ def test_rejects_unsupported_language_with_msg03(foreign_text: str) -> None:
     detail = response.json()["detail"]
     assert detail["code"] == "CV_UNSUPPORTED_LANGUAGE"
     assert detail["message"] == "CV không thuộc tiếng Việt hoặc tiếng Anh nên chưa hỗ trợ trích xuất."
+
+
+def _single_col_pdf_bytes(lines: list[str]) -> bytes:
+    document = pymupdf.open()
+    page = document.new_page(width=595, height=842)
+    for idx, line in enumerate(lines):
+        page.insert_text((45, 60 + idx * 18), line, fontsize=10)
+    return document.tobytes()
+
+
+def test_single_column_pdf_not_falsely_split_and_extracts_experience_and_education() -> None:
+    lines = [
+        "TRAN MINH DUC",
+        "JAVA BACKEND DEVELOPER",
+        "minhduc.dev@example.com | 0901234567 | TP. Ho Chi Minh",
+        "MUC TIEU NGHE NGHIEP",
+        "Java Backend Developer voi 3 nam kinh nghiem phat trien REST API bang Java Spring Boot va PostgreSQL.",
+        "KINH NGHIEM LAM VIEC",
+        "Backend Developer - Cong ty TNHH Phan mem An Phat 07/2024 - Nay",
+        "- Phat trien REST API bang Java Spring Boot cho he thong thuong mai dien tu phuc vu 50000 nguoi dung.",
+        "- Thiet ke schema va toi uu truy van SQL tren PostgreSQL giam 40% thoi gian truy van.",
+        "Junior Java Developer - Cong ty CP Cong nghe Sao Viet 01/2023 - 06/2024",
+        "- Xay dung module quan ly don hang bang Java va PostgreSQL.",
+        "HOC VAN",
+        "Cu nhan Cong nghe Thong tin 2018 - 2022",
+        "Truong Dai hoc Khoa hoc Tu nhien (HCMUS) GPA: 3.2/4",
+    ]
+    response = client.post(
+        PATH,
+        files={"file": ("single_col.pdf", _single_col_pdf_bytes(lines), "application/pdf")},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body["experiences"]) == 2
+    assert body["experiences"][0]["title"] == "Backend Developer"
+    assert body["experiences"][0]["company"] == "Cong ty TNHH Phan mem An Phat"
+    assert body["experiences"][0]["start_date"] == "2024-07-01"
+    assert body["experiences"][0]["end_date"] is None
+    assert body["experiences"][1]["title"] == "Junior Java Developer"
+    assert body["experiences"][1]["company"] == "Cong ty CP Cong nghe Sao Viet"
+
+    assert len(body["educations"]) == 1
+    assert body["educations"][0]["school"] == "Truong Dai hoc Khoa hoc Tu nhien (HCMUS)"
+    assert body["educations"][0]["degree"] == "Cử nhân"
+    assert body["educations"][0]["major"] == "Cong nghe Thong tin"
+    assert body["educations"][0]["start_date"] == "2018-01-01"
+    assert body["educations"][0]["end_date"] == "2022-12-01"
+
+
+def test_topcv_multiline_date_company_then_title_distinguishes_company_and_title() -> None:
+    text = "\n".join(
+        [
+            "Nam Đặng Phương",
+            "Kỹ sư phần mềm",
+            "HỌC VẤN",
+            "2016 - 2019 Đại học TopCV",
+            "Khoa Công Nghệ Thông Tin",
+            "KINH NGHIỆM LÀM VIỆC",
+            "01/2022 - 3/2024 Công ty TopCV",
+            "Kỹ sư phần mềm",
+            "• Tư vấn giải pháp cho khách hàng doanh nghiệp.",
+            "06/2019 - 1/2020 Công ty BCD TopCV",
+            "Thực tập sinh Kỹ sư phần mềm",
+            "• Hỗ trợ kiểm thử và bảo trì phần mềm.",
+        ]
+    )
+    response = client.post(
+        PATH,
+        files={
+            "file": (
+                "topcv.docx",
+                _docx_bytes(text),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body["experiences"]) == 2
+    assert body["experiences"][0]["title"] == "Kỹ sư phần mềm"
+    assert body["experiences"][0]["company"] == "Công ty TopCV"
+    assert body["experiences"][0]["start_date"] == "2022-01-01"
+    assert body["experiences"][0]["end_date"] == "2024-03-01"
+    assert body["experiences"][1]["title"] == "Thực tập sinh Kỹ sư phần mềm"
+    assert body["experiences"][1]["company"] == "Công ty BCD TopCV"
+    assert body["experiences"][1]["start_date"] == "2019-06-01"
+    assert body["experiences"][1]["end_date"] == "2020-01-01"

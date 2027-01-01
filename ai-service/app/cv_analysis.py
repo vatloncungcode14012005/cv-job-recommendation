@@ -137,23 +137,35 @@ _SECTION_KEYWORDS: dict[str, tuple[str, ...]] = {
         "kinh nghiem lam viec",
         "lich su lam viec",
         "qua trinh lam viec",
+        "kinh nghiem thuc tap",
         "kinh nghiem",
         "professional experience",
         "work experience",
+        "working experience",
+        "work history",
         "employment history",
+        "internship experience",
+        "relevant experience",
+        "experiences",
         "experience",
     ),
     "education": (
         "trinh do hoc van",
         "qua trinh hoc tap",
+        "hoc van & bang cap",
+        "hoc van va bang cap",
         "hoc van",
         "dao tao",
         "academic background",
+        "education & training",
+        "education and training",
         "education",
     ),
     "projects": (
         "du an tham gia",
         "du an ca nhan",
+        "du an thuc te",
+        "du an tieu bieu",
         "du an",
         "projects",
         "personal projects",
@@ -161,8 +173,13 @@ _SECTION_KEYWORDS: dict[str, tuple[str, ...]] = {
     "other": (
         "chung chi",
         "giai thuong",
+        "danh hieu va giai thuong",
         "hoat dong",
+        "hoat dong & chung chi",
+        "hoat dong va chung chi",
+        "hoat dong ngoai khoa",
         "nguoi tham chieu",
+        "nguoi gioi thieu",
         "lien he",
         "so thich",
         "ngoai ngu",
@@ -346,49 +363,100 @@ _MONTH_MAP = {
 _PRESENT_PATTERN = r"(?:present|current|now|hien\s*tai|hien\s*nay|nay|den\s*nay)"
 _DATE_TOKEN_PATTERN = (
     r"(?:"
-    r"(?:0?[1-9]|1[0-2])/(?:19|20)\d{2}"
-    r"|(?:19|20)\d{2}[-/](?:0?[1-9]|1[0-2])"
-    r"|(?:thang\s*)?(?:0?[1-9]|1[0-2])[-/](?:19|20)\d{2}"
-    r"|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*(?:19|20)\d{2}"
+    r"(?:0?[1-9]|1[0-2])[./-](?:19|20)\d{2}"
+    r"|(?:19|20)\d{2}[-/.](?:0?[1-9]|1[0-2])"
+    r"|(?:thang\s*|t)(?:0?[1-9]|1[0-2])[-/.](?:19|20)\d{2}"
+    r"|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?,?\s*(?:19|20)\d{2}"
     r"|(?:19|20)\d{2}"
     r")"
 )
 _DATE_RANGE_RE = re.compile(
-    rf"(?P<start>{_DATE_TOKEN_PATTERN})\s*(?:-|–|—|\bto\b|\bden\b)\s*(?P<end>{_PRESENT_PATTERN}|{_DATE_TOKEN_PATTERN})",
+    rf"(?P<start>{_DATE_TOKEN_PATTERN})\s*(?:-|–|—|~|\bto\b|\bden\b)\s*(?P<end>{_PRESENT_PATTERN}|{_DATE_TOKEN_PATTERN})",
     flags=re.IGNORECASE,
 )
 
 
+def _group_words_into_lines(words: list[dict[str, Any]], y_tolerance: float = 4.0) -> list[list[dict[str, Any]]]:
+    """Gom các từ cùng dòng theo toạ độ dọc ``top``."""
+    sorted_words = sorted(words, key=lambda w: (float(w["top"]), float(w["x0"])))
+    lines: list[list[dict[str, Any]]] = []
+    for word in sorted_words:
+        if not lines or abs(float(word["top"]) - float(lines[-1][0]["top"])) > y_tolerance:
+            lines.append([word])
+        else:
+            lines[-1].append(word)
+    return lines
+
+
 def _find_two_column_split(words: list[dict[str, Any]], width: float) -> float | None:
-    """Tìm rãnh chia 2 cột dọc trong trang PDF nếu có đủ dữ liệu ở cả 2 bên."""
+    """Tìm rãnh trắng dọc thực sự giữa 2 cột trong trang PDF.
+
+    Khác với cách đếm tỷ lệ từ cắt ngang 1 đường thẳng (vốn luôn <15% kể cả ở trang 1 cột),
+    thuật toán này gom từ theo dòng và đòi hỏi phải có rãnh trống đủ rộng (>= 12pt) tách
+    biệt rõ cột trái và cột phải trên nhiều dòng song song, đồng thời rất ít dòng cắt qua rãnh.
+    """
     if len(words) < 10 or width <= 0:
         return None
-    left_bound = width * 0.30
-    right_bound = width * 0.70
+    lines = _group_words_into_lines(words)
+    if len(lines) < 5:
+        return None
+
+    left_bound = width * 0.28
+    right_bound = width * 0.72
+    half_gutter = 6.0
+    max_crossing_lines = max(2, int(len(lines) * 0.12))
 
     best_split: float | None = None
     best_score = -1.0
-    step = max(width / 40.0, 5.0)
+    step = max(width / 60.0, 5.0)
     candidate = left_bound
     while candidate <= right_bound:
-        left_words = [w for w in words if float(w["x1"]) <= candidate]
-        right_words = [w for w in words if float(w["x0"]) >= candidate]
-        crossing = [w for w in words if float(w["x0"]) < candidate < float(w["x1"])]
+        left_edge = candidate - half_gutter
+        right_edge = candidate + half_gutter
+
+        crossing_lines = 0
+        both_sides_clean = 0
+        for line in lines:
+            has_left = False
+            has_right = False
+            crosses_gutter = False
+            for w in line:
+                x0 = float(w["x0"])
+                x1 = float(w["x1"])
+                if x1 <= left_edge:
+                    has_left = True
+                elif x0 >= right_edge:
+                    has_right = True
+                else:
+                    crosses_gutter = True
+                    break
+            if crosses_gutter:
+                crossing_lines += 1
+            elif has_left and has_right:
+                both_sides_clean += 1
+
         if (
-            len(left_words) >= 5
-            and len(right_words) >= 5
-            and len(crossing) / len(words) < 0.15
+            both_sides_clean >= 4
+            and crossing_lines <= max_crossing_lines
+            and crossing_lines < both_sides_clean
         ):
-            left_top = min(float(w["top"]) for w in left_words)
-            left_bottom = max(float(w["bottom"]) for w in left_words)
-            right_top = min(float(w["top"]) for w in right_words)
-            right_bottom = max(float(w["bottom"]) for w in right_words)
-            overlap = min(left_bottom, right_bottom) - max(left_top, right_top)
-            if overlap > 20.0:
-                score = min(len(left_words), len(right_words)) - len(crossing) * 5.0
-                if score > best_score:
-                    best_score = score
-                    best_split = candidate
+            left_words = [w for w in words if float(w["x1"]) <= left_edge]
+            right_words = [w for w in words if float(w["x0"]) >= right_edge]
+            if len(left_words) >= 5 and len(right_words) >= 5:
+                left_top = min(float(w["top"]) for w in left_words)
+                left_bottom = max(float(w["bottom"]) for w in left_words)
+                right_top = min(float(w["top"]) for w in right_words)
+                right_bottom = max(float(w["bottom"]) for w in right_words)
+                overlap = min(left_bottom, right_bottom) - max(left_top, right_top)
+                if overlap > 20.0:
+                    score = (
+                        both_sides_clean * 10.0
+                        + min(len(left_words), len(right_words)) * 0.2
+                        - crossing_lines * 25.0
+                    )
+                    if score > best_score:
+                        best_score = score
+                        best_split = candidate
         candidate += step
     return best_split
 
@@ -537,8 +605,10 @@ def _match_section_header(line: str) -> tuple[str, str] | None:
     else:
         head_part, rest = stripped, ""
 
-    cleaned = re.sub(r"^(?:[IVXLC]+|\d+)\s*[.)]\s*", "", head_part.strip(), flags=re.IGNORECASE)
-    cleaned = cleaned.strip(" -•*▪►:：")
+    # Bỏ ký tự icon/PUA của mẫu TopCV/Canva và số mục đầu dòng.
+    cleaned = re.sub(r"^[^\wÀ-ỹ]+", "", head_part.strip())
+    cleaned = re.sub(r"^(?:[IVXLC]+|\d+)\s*[.)]\s*", "", cleaned, flags=re.IGNORECASE)
+    cleaned = cleaned.strip(" -•*▪►:：|")
     norm = normalize(cleaned)
     if not norm or len(norm) > 50:
         return None
@@ -771,25 +841,25 @@ def _extract_skills(
 
 
 def _parse_single_date(token: str, is_end: bool = False) -> date | None:
-    cleaned = normalize(token).strip(" .")
+    cleaned = normalize(token).strip(" .,")
     if not cleaned:
         return None
     if re.fullmatch(_PRESENT_PATTERN, cleaned):
         return None
 
-    m = re.fullmatch(r"(?:thang\s*)?(\d{1,2})[-/](\d{4})", cleaned)
+    m = re.fullmatch(r"(?:thang\s*|t)?(\d{1,2})[-/.](\d{4})", cleaned)
     if m:
         month, year = int(m.group(1)), int(m.group(2))
         if 1 <= month <= 12 and 1950 <= year <= 2100:
             return date(year, month, 1)
 
-    m = re.fullmatch(r"(\d{4})[-/](\d{1,2})", cleaned)
+    m = re.fullmatch(r"(\d{4})[-/.](\d{1,2})", cleaned)
     if m:
         year, month = int(m.group(1)), int(m.group(2))
         if 1 <= month <= 12 and 1950 <= year <= 2100:
             return date(year, month, 1)
 
-    m = re.fullmatch(r"([a-z]+)\s+(\d{4})", cleaned)
+    m = re.fullmatch(r"([a-z]+)[.,]?\s+(\d{4})", cleaned)
     if m and m.group(1) in _MONTH_MAP:
         year = int(m.group(2))
         if 1950 <= year <= 2100:
@@ -831,13 +901,32 @@ def _parse_date_range(line: str) -> tuple[date | None, date | None, str]:
     end_date = None if end_is_present else _parse_single_date(end_raw, is_end=True)
     if end_date is not None and end_date < start_date:
         end_date = start_date
-    remainder = (nfc_line[: match.start()] + " " + nfc_line[match.end() :]).strip(" ()[]|,-–—:\t")
+    left_rem = nfc_line[: match.start()].rstrip(" ([|,-–—:\t")
+    right_rem = nfc_line[match.end() :].lstrip(" )]|,-–—:\t")
+    # Nếu cặp ngoặc bao quanh toàn bộ khoảng ngày (VD: "(01/2025 – 05/2025)") thì bỏ gọn,
+    # nhưng giữ nguyên ngoặc hợp lệ như "(UEH)" ở cuối phần còn lại.
+    remainder = f"{left_rem} {right_rem}".strip(" |,-–—:\t")
+    if remainder.startswith("(") and remainder.endswith(")") and remainder.count("(") == 1:
+        remainder = remainder[1:-1].strip()
     return start_date, end_date, re.sub(r"\s+", " ", remainder).strip()
 
 
 def _looks_like_company(text: str) -> bool:
     norm = normalize(text)
     return any(re.search(r"(?<![a-z0-9])" + re.escape(hint) + r"(?![a-z0-9])", norm) for hint in _COMPANY_HINTS)
+
+
+def _looks_like_role(text: str) -> bool:
+    norm = normalize(text)
+    return any(re.search(r"(?<![a-z])" + re.escape(kw) + r"(?![a-z])", norm) for kw in _ROLE_KEYWORDS)
+
+
+def _has_title_company_separator(text: str) -> bool:
+    if not text:
+        return False
+    if any(sep in text for sep in ("|", "—", "–", " - ")):
+        return True
+    return re.search(r"\s+(?:tai|at|@)\s+", _fold_accents_1to1(text), flags=re.IGNORECASE) is not None
 
 
 def _split_title_company(text: str) -> tuple[str, str]:
@@ -855,6 +944,8 @@ def _split_title_company(text: str) -> tuple[str, str]:
         first, second = parts[0], parts[1]
         if _looks_like_company(first) and not _looks_like_company(second):
             return second, first
+        if _looks_like_role(second) and not _looks_like_role(first) and not _looks_like_company(second):
+            return second, first
         return first, second
     return cleaned, ""
 
@@ -864,7 +955,7 @@ def _extract_experiences(lines: list[str]) -> list[dict[str, Any]]:
         return []
 
     blocks: list[tuple[date, date | None, str, list[str]]] = []
-    pending_header: str | None = None
+    pending_headers: list[str] = []
 
     for raw_line in lines:
         line = raw_line.strip()
@@ -873,35 +964,59 @@ def _extract_experiences(lines: list[str]) -> list[dict[str, Any]]:
         is_bullet = line.startswith(("-", "•", "*", "▪", "+"))
         start_date, end_date, remainder = _parse_date_range(line)
         if start_date is not None and not is_bullet:
-            header_text = remainder
-            if not header_text and pending_header:
-                header_text = pending_header
-            elif header_text and pending_header and "|" not in header_text and " - " not in header_text:
-                header_text = f"{pending_header} | {header_text}"
-            pending_header = None
+            parts: list[str] = []
+            if pending_headers:
+                parts.extend(pending_headers[-2:])
+            if remainder:
+                parts.append(remainder)
+            if len(parts) == 1:
+                header_text = parts[0]
+            elif len(parts) >= 2 and not any(_has_title_company_separator(p) for p in parts):
+                header_text = " | ".join(parts[:2])
+            else:
+                header_text = parts[-1] if parts else ""
+            pending_headers = []
             blocks.append((start_date, end_date, header_text, []))
             continue
 
-        if blocks and not is_bullet and len(blocks[-1][3]) == 0 and not blocks[-1][2]:
-            s_date, e_date, _, desc = blocks[-1]
-            blocks[-1] = (s_date, e_date, line, desc)
-            continue
+        if blocks and not is_bullet and len(blocks[-1][3]) == 0:
+            s_date, e_date, current_header, desc = blocks[-1]
+            if not current_header:
+                blocks[-1] = (s_date, e_date, line, desc)
+                continue
+            # Mẫu TopCV thường ghi "01/2022 - 03/2024 Công ty X" ở dòng 1 và chức danh ở dòng 2.
+            if (
+                not _has_title_company_separator(current_header)
+                and len(line) <= 100
+                and not line.endswith(".")
+                and (
+                    _looks_like_company(current_header)
+                    or _looks_like_role(line)
+                    or _looks_like_company(line)
+                    or _looks_like_role(current_header)
+                )
+            ):
+                blocks[-1] = (s_date, e_date, f"{current_header} | {line}", desc)
+                continue
 
         if not is_bullet and _parse_date_range(line)[0] is None and (
-            "|" in line
-            or " - " in line
-            or re.search(r"\s+(?:tai|at|@)\s+", _fold_accents_1to1(line), flags=re.IGNORECASE) is not None
+            _has_title_company_separator(line)
             or _looks_like_company(line)
+            or (_looks_like_role(line) and len(line) <= 80 and not line.endswith("."))
         ):
-            # Có thể là dòng tiêu đề ngay trước dòng thời gian
+            # Có thể là dòng công ty/chức danh ngay trước dòng thời gian
             if not blocks or len(blocks[-1][3]) > 0:
-                pending_header = line
+                pending_headers.append(line)
+                if len(pending_headers) > 2:
+                    pending_headers = pending_headers[-2:]
                 continue
 
         if blocks:
             blocks[-1][3].append(line.lstrip("-•*▪+ \t"))
         else:
-            pending_header = line
+            pending_headers.append(line)
+            if len(pending_headers) > 2:
+                pending_headers = pending_headers[-2:]
 
     results: list[dict[str, Any]] = []
     for start_date, end_date, header_text, desc_lines in blocks:
@@ -928,12 +1043,33 @@ def _looks_like_school(text: str) -> bool:
     return any(hint in norm for hint in _SCHOOL_HINTS)
 
 
-def _extract_degree(text: str) -> str | None:
-    norm = normalize(text)
+_GPA_TAIL_RE = re.compile(
+    r"\s*(?:[|–—,-]\s*)?(?:GPA|CPA|Điểm\s*trung\s*bình)\s*[:：]?\s*\d+(?:[.,]\d+)?(?:\s*/\s*\d+(?:[.,]\d+)?)?.*$",
+    flags=re.IGNORECASE,
+)
+
+
+def _strip_gpa(text: str) -> str:
+    return _GPA_TAIL_RE.sub("", text).strip(" |–—,-:\t")
+
+
+def _extract_degree_and_remainder(text: str) -> tuple[str | None, str | None]:
+    nfc = unicodedata.normalize("NFC", text).strip()
+    folded = _fold_accents_1to1(nfc).lower()
     for hint, label in _DEGREE_HINTS:
-        if re.search(r"(?<![a-z])" + re.escape(hint) + r"(?![a-z])", norm):
-            return label[:100]
-    return None
+        m = re.search(r"(?<![a-z])" + re.escape(hint) + r"(?![a-z])", folded)
+        if m:
+            rest = nfc[m.end() :].strip(" :-–—|.,")
+            # Bỏ cụm dẫn tiếng Anh/Việt như "of", "in", "ngành", "chuyên ngành"
+            rest = re.sub(
+                r"^(?:of|in|ngành|chuyên\s*ngành)\s*[:：]?\s*",
+                "",
+                rest,
+                flags=re.IGNORECASE,
+            ).strip()
+            rest = _strip_gpa(rest)
+            return label[:100], (rest or None)
+    return None, None
 
 
 def _extract_educations(lines: list[str]) -> list[dict[str, Any]]:
@@ -947,8 +1083,9 @@ def _extract_educations(lines: list[str]) -> list[dict[str, Any]]:
             continue
         has_school = _looks_like_school(line)
         has_range = _parse_date_range(line)[0] is not None
+        prev_has_school = bool(groups) and any(_looks_like_school(x) for x in groups[-1])
         prev_has_range = bool(groups) and any(_parse_date_range(x)[0] is not None for x in groups[-1])
-        if not groups or has_school or (has_range and prev_has_range):
+        if not groups or (has_school and prev_has_school) or (has_range and prev_has_range):
             groups.append([line])
         else:
             groups[-1].append(line)
@@ -971,20 +1108,20 @@ def _extract_educations(lines: list[str]) -> list[dict[str, Any]]:
 
             parts = [p.strip() for p in re.split(r"\s*[|–—]\s*|\s+-\s+", line) if p.strip()]
             for part in parts:
-                if _looks_like_school(part) and not school:
-                    school = part
+                cleaned_part = _strip_gpa(part)
+                if not cleaned_part:
                     continue
-                deg = _extract_degree(part)
+                if _looks_like_school(cleaned_part) and not school:
+                    school = cleaned_part
+                    continue
+                deg, deg_rest = _extract_degree_and_remainder(cleaned_part)
                 if deg and not degree:
                     degree = deg
-                    # Nếu phần đó có dạng "Cử nhân Công nghệ thông tin" hoặc "Major: ..."
-                    if ":" in part:
-                        _, right = part.split(":", 1)
-                        if right.strip() and not major:
-                            major = right.strip()
+                    if deg_rest and not major:
+                        major = deg_rest
                     continue
-                if ":" in part:
-                    lbl, val = part.split(":", 1)
+                if ":" in cleaned_part:
+                    lbl, val = cleaned_part.split(":", 1)
                     norm_lbl = normalize(lbl)
                     if norm_lbl in ("chuyen nganh", "nganh", "major", "specialization") and val.strip():
                         major = val.strip()
@@ -993,9 +1130,9 @@ def _extract_educations(lines: list[str]) -> list[dict[str, Any]]:
                         degree = val.strip()
                         continue
                 if not school:
-                    school = part
-                elif not major and "gpa" not in normalize(part):
-                    major = part
+                    school = cleaned_part
+                elif not major and "gpa" not in normalize(cleaned_part):
+                    major = cleaned_part
 
         if school:
             results.append(

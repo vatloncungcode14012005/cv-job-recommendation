@@ -376,8 +376,8 @@ export function CandidateCvPage() {
 
   const saveExperiences = async () => {
     for (const exp of experiences) {
-      if (!exp.title.trim() || !exp.startDate) {
-        throw new Error('Mỗi kinh nghiệm cần có chức danh và ngày bắt đầu.');
+      if (!exp.title.trim() || !exp.company.trim() || !exp.startDate) {
+        throw new Error('Mỗi kinh nghiệm cần có chức danh, tên công ty và ngày bắt đầu.');
       }
       if (exp.endDate && exp.endDate < exp.startDate) {
         throw new Error(`Kinh nghiệm "${exp.title}": ngày kết thúc phải sau ngày bắt đầu.`);
@@ -385,7 +385,7 @@ export function CandidateCvPage() {
     }
     const items: ExperienceItemRequest[] = experiences.map((e) => ({
       title: e.title.trim(),
-      company: e.company.trim() || null,
+      company: e.company.trim(),
       startDate: e.startDate,
       endDate: e.endDate || null,
       description: e.description.trim() || null,
@@ -947,7 +947,7 @@ export function CandidateCvPage() {
                   />
                   <input
                     type="text"
-                    placeholder="Công ty"
+                    placeholder="Công ty *"
                     value={exp.company}
                     onChange={(e) =>
                       setExperiences((prev) =>
